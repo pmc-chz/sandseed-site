@@ -57,9 +57,16 @@
   #hint.show{opacity:1}
   #cline{position:absolute;z-index:2;pointer-events:none;font-size:11px;font-weight:600;letter-spacing:.3px;color:#ffcd46;text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap}
   #stage{min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
-  canvas#c{image-rendering:pixelated;border:0;box-shadow:0 0 0 2px #3a3f8c;border-radius:2px;touch-action:none;background:transparent;position:relative;z-index:1}
-  #clock{position:absolute;z-index:0;background:#14161f;border-radius:2px 2px 0 0;display:flex;align-items:center;justify-content:center;pointer-events:none}
-  .wide #clock{border-radius:6px 6px 0 0}
+  #board{position:relative;flex:none;overflow:hidden;box-shadow:0 0 0 2px #3a3f8c;border-radius:2px;touch-action:none;z-index:1}
+  canvas#c{image-rendering:pixelated;border:0;touch-action:none;background:transparent;position:absolute;left:0;top:0;z-index:1}
+  #zoom{position:absolute;z-index:4;display:flex;flex-direction:column;gap:6px}
+  #zoom.hidden{display:none}
+  #zoom button{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;background:#ffffffe6;border:2px solid #fff;color:#3b2a1a;font-size:22px;font-weight:800;line-height:1;box-shadow:0 3px 10px #0005}
+  #zoom button:disabled{opacity:.45}
+  #zoom button:not(:disabled){opacity:.92}
+  #zoom button:active:not(:disabled){transform:scale(.92)}
+  #clock{position:absolute;left:0;top:0;z-index:0;background:#14161f;border-radius:2px 2px 0 0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+  
   #warn{position:absolute;z-index:5;left:50%;bottom:14px;transform:translate(-50%,12px) scale(.9);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
         background:#ff5fa2;color:#fff;border:3px solid #fff;border-radius:16px;padding:8px 14px;box-shadow:0 8px 24px #b0407a66;text-align:center;white-space:nowrap;font-size:13px}
   #warn.show{opacity:1;transform:translate(-50%,0) scale(1)}
@@ -115,6 +122,21 @@
   #title .sub{position:absolute;z-index:3;left:0;right:0;bottom:max(4dvh,30px);text-align:center;font-size:13px;color:#fff9;letter-spacing:.04em}
   #title .grain{position:absolute;z-index:1;width:7px;height:7px;border-radius:1px;top:max(31dvh,215px);animation:fall 2.6s linear infinite}
   @keyframes fall{0%{transform:translateY(0);opacity:0}10%{opacity:1}80%{opacity:1}100%{transform:translateY(20dvh);opacity:0}}
+  /* new high score: a celebration on top of the result card */
+  #hiBox{z-index:12;overflow:hidden}
+  #hiBox .card{position:relative;z-index:1;width:min(88vw,340px);padding:22px 18px 18px;background:#fff6c2;border:4px solid #fff;color:#3b1d4a;box-shadow:0 10px 0 #ffb8db,0 26px 60px #0006;animation:hiPop .5s cubic-bezier(.2,1.6,.4,1) both}
+  #hiBox .trophy{width:64px;height:64px;margin:0 auto 6px;border-radius:50%;background:#ffd23f;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px #ffe98a}
+  #hiBox .trophy .ic{width:36px;height:36px;stroke-width:2.2}
+  #hiBox h2{font-size:26px;color:#ff5fa2;margin:4px 0 2px}
+  #hiBox .lbl{font-weight:700;font-size:15px;color:#6b2a55}
+  #hiBox .big{font-size:56px;font-weight:800;line-height:1.05;color:#3b1d4a;margin:2px 0}
+  #hiBox .was{font-size:14px;color:#6b2a55;opacity:.85}
+  #hiBox .row button{min-width:120px}
+  #hiBox button.on{background:#ff5fa2!important;border-color:#e0408a!important;color:#fff!important;box-shadow:0 4px 0 #c2457f}
+  #hiBox .bit{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:hiFall linear forwards}
+  @keyframes hiPop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+  @keyframes hiFall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
+  @media (prefers-reduced-motion:reduce){#hiBox .card{animation:none}#hiBox .bit{display:none}}
   @media (prefers-reduced-motion:reduce){#title .grain{animation:none;opacity:0}}
   #title svg.wide{display:none}
   /* landscape: a full-width scene instead of the phone-shaped one */
@@ -127,7 +149,9 @@
   #lockView .lock{font-size:64px;line-height:1;filter:drop-shadow(0 4px 10px #000)}
   #lockView .ln{font-weight:700;font-size:20px;text-shadow:0 1px 4px #000;padding:0 16px}
   #lockView .lw{font-size:14px;color:#dfe3f5;text-shadow:0 1px 4px #000;padding:0 20px;max-width:320px}
-  #lockView button{margin-top:6px}
+  #lockView button{margin-top:6px;min-width:220px;min-height:40px}
+  #lockView button+button{margin-top:0}
+  #lockView .la{font-size:13px}
   /* ===== landscape and desktop (CrazyGames' 16:9 frames from 800x450 up): three columns, picture info | board | tools =====
      body.wide is set from script by the same media query, because the controls are moved into the side panels */
   body.wide{--pv:clamp(8px,2.2vh,22px);background:radial-gradient(ellipse at 50% 38%,#262a66 0%,#1a1c44 62%) fixed #1a1c44}
@@ -137,7 +161,7 @@
     grid-template-areas:"wl stage wr";column-gap:clamp(12px,2.2vw,30px)}
   .wide #top,.wide #ctl{display:none}
   .wide #stage{grid-area:stage}
-  .wide canvas#c{border-radius:6px;box-shadow:0 0 0 3px #3a3f8c,0 18px 50px #0009}
+  .wide #board{border-radius:6px;box-shadow:0 0 0 3px #3a3f8c,0 18px 50px #0009}
   .wide #wideL{grid-area:wl}.wide #wideR{grid-area:wr}
   .wide #wideL,.wide #wideR{display:flex;flex-direction:column;min-height:0;gap:clamp(6px,1.4vh,12px);background:#22265cf2;border:1px solid #363b86;border-radius:18px;padding:clamp(10px,2vh,16px);overflow:hidden}
   .wide button{min-height:clamp(34px,6vh,44px);border-radius:12px}
@@ -232,7 +256,7 @@
   .candy.walls .chip.sel{box-shadow:0 0 0 1px #d9c6e6}
   .candy #submit{background:#ff5fa2;border-color:#ff5fa2;box-shadow:0 5px 0 #c2457f}
   .candy #submit{background:#3fd0c9;border-color:#3fd0c9;box-shadow:0 5px 0 #23938e}
-  .candy canvas#c{box-shadow:0 0 0 5px #fff,0 18px 50px #b0407a55}
+  .candy #board{box-shadow:0 0 0 5px #fff,0 18px 50px #b0407a55}
   .candy input[type=range]{accent-color:#2ec4bc}
   .candy #title{background:linear-gradient(180deg,#7ee8e4 0%,#b4e4f2 40%,#ffc2e0 75%,#ffe48a 100%)}
   .candy #title h1{color:#3b2a5a}.candy #title h1 b{color:#ff5fa2}.candy #title .tag,.candy #title .sub{color:#3b2a5acc}
@@ -264,7 +288,7 @@
   .candy:not(.wide) #top .track{background:#fff6cc;border-color:#fff}
   .candy:not(.wide) #pct{color:#7a5410;font-weight:700}
   .candy:not(.wide) #stage{margin-top:6px}
-  .candy:not(.wide) canvas#c{box-shadow:0 0 0 4px #fff,0 12px 30px #b0407a44}
+  .candy:not(.wide) #board{box-shadow:0 0 0 4px #fff,0 12px 30px #b0407a44}
   .candy:not(.wide) #ctl{background:linear-gradient(180deg,#ff9fcd,#ff7fb8);border:3px solid #ffffffaa;border-radius:16px;padding:8px;margin-top:8px;color:#3b1d4a;box-shadow:0 8px 24px #b0407a33}
   .candy:not(.wide) #submit{box-shadow:0 3px 0 #23938e}
   .candy #lockView .lw{color:#fff}
@@ -276,6 +300,7 @@
   <symbol id="i-wall" viewBox="0 0 24 24"><path d="M6 18 18 6"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
   <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5 21 7.5v9l-5.5-3"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11 12 3.5l8.5 7.5"/><path d="M6 9.5V20h12V9.5"/></symbol>
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
@@ -306,7 +331,7 @@
   </header>
   <div class="meter" id="meter"><div class="track"><div id="fill"></div><div id="tick"></div></div><div id="pct">0%</div><div id="timer" title="Time">0:00</div></div>
   </div>
-  <div id="stage"><div id="hint"></div><div id="cline">COUNT LINE · extra sand above feeds the slump</div><div id="clock" aria-hidden="true"></div><div id="warn" role="status"></div><canvas id="c" width="144" height="252"></canvas><div id="lockView" class="hidden" role="dialog" aria-label="Locked picture"><canvas id="lockCv" width="144" height="216"></canvas><div class="lock">🔒</div><div class="ln" id="lockName"></div><div class="lw" id="lockWhy"></div><button id="lockBack" class="on"></button></div></div>
+  <div id="stage"><div id="hint"></div><div id="warn" role="status"></div><div id="cline">COUNT LINE · extra sand above feeds the slump</div><div id="board"><div id="clock" aria-hidden="true"></div><canvas id="c" width="144" height="252"></canvas></div><div id="zoom"><button id="zIn" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="zOut" aria-label="Zoom out" title="Zoom out (−)" disabled>−</button></div><div id="lockView" class="hidden" role="dialog" aria-label="Locked picture"><canvas id="lockCv" width="144" height="216"></canvas><div class="lock">🔒</div><div class="ln" id="lockName"></div><div class="lw" id="lockWhy"></div><button id="lockBack" class="on"></button><button id="lockAd" class="on hidden"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Watch an ad to unlock</button><div class="lw la hidden" id="lockAdNote" role="status"></div></div></div>
   <div id="ctl">
     <div class="row">
       <button class="tool on" id="tPour"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg>Pour</button>
@@ -343,7 +368,7 @@
     <div id="slWalls" class="slot"></div>
     <div class="grow"></div>
     <div id="help">
-      <div id="how"><div class="sec">How to play</div><ol><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-chip"/></svg></span><span>Select the correct <b>colour</b></span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg></span><span><b>Pour</b> sand to fill the area</span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-wall"/></svg></span><span>Use <b>barriers</b> to prevent spillover</span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-done"/></svg></span><span>Complete the image and <b>submit</b></span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></span><span>Achieve <b>80%</b> accuracy to move on to the next level</span></li></ol><button id="scoreLink" class="link">How scoring works</button></div>
+      <div id="how"><div class="sec">How to play</div><ol><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-chip"/></svg></span><span>Select the correct <b>colour</b></span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg></span><span><b>Pour</b> sand to fill the area</span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-wall"/></svg></span><span>Use <b>barriers</b>, or <b>freestyle</b> for more points, as long as you can get the sand to stay in the right areas!</span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-done"/></svg></span><span>Complete the image and <b>submit</b></span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></span><span>Achieve <b>80%</b> accuracy to move on to the next level</span></li></ol><button id="scoreLink" class="link">How scoring works</button></div>
     </div>
   </aside>
 </div>
@@ -399,6 +424,17 @@
   </div>
 </div>
 
+<div class="overlay hidden" id="hiBox" role="dialog" aria-label="New high score">
+  <div class="card">
+    <div class="trophy"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg></div>
+    <h2>Congratulations!</h2>
+    <div class="lbl">New High Score:</div>
+    <div class="big" id="hiScore">0</div>
+    <div class="was" id="hiWas"></div>
+    <div class="row"><button id="hiClose" class="on">Yay!</button></div>
+  </div>
+</div>
+
 <div class="overlay hidden" id="testAd"><div class="card"><h2>Advertisement</h2><div style="color:#9aa">Test ad placeholder</div></div></div>
 
 <script>
@@ -423,6 +459,8 @@ let segs=[],undo=[],tgtCount=1,lvl=0,pal=[],won=false,settle=0,moved=0,prog=0;
 let tool='pour',pouring=false,px=60,py=20,drawStart=null,drawEnd=null,erasedThisGesture=false;
 let hsv={h:30,s:.85,v:1},flow=1500,acc=0,frameNo=0;
 let done={};try{done=JSON.parse(localStorage.getItem('sandDone3')||'{}')}catch(e){}
+// pictures opened early by watching a rewarded ad (CrazyGames only), by name
+let adOpen={};try{adOpen=JSON.parse(localStorage.getItem('sandAdOpen1')||'{}')}catch(e){}
 let best={};try{best=JSON.parse(localStorage.getItem('sandBest1')||'{}')}catch(e){}
 let elapsed=0,timing=false,finalTime=0;
 const PAR={1:120,2:180,3:300,4:450,5:600};   // par seconds by difficulty tier
@@ -502,29 +540,44 @@ function doUndo(){
   if(tool==='bar'&&shape==='curve'&&curveStage){resetCurve();return;}
   if(tool==='bar'&&shape==='poly'&&polyPts.length){polyPts.pop();$('undo').disabled=!undo.length&&!polyPts.length;$('sClose').disabled=polyPts.length<2;return;}
   const u=undo.pop();if(!u)return;
-  sand.set(u.s);segs=JSON.parse(u.g);rebuild();won=false;settle=0;
+  sand.set(u.s);vel.fill(0);segs=JSON.parse(u.g);rebuild();won=false;settle=0;
   $('undo').disabled=!undo.length;
 }
 
 // ---------- simulation ----------
+// Each grain carries a speed. It starts at one cell per step and gathers speed as it falls, moving a whole number of
+// cells per step, rounded up or down at random, and only spills sideways once the sand under it has come to rest.
+// So a heap that loses its walls slumps and rounds off like real sand, instead of sliding down as one rigid slab
+// whose sides shred into one-pixel stripes.
+const GRAV=.05,VMAX=2.5;
+let vel=new Float32Array(N);
 function step(){
   moved=0;
   for(let y=GH-2;y>=0;y--){
-    const asc=((y+frameNo)&1)===0;
+    const asc=Math.random()<.5;
     for(let k=0;k<GW;k++){
-      const x=asc?k:GW-1-k,i=y*GW+x;
-      if(!sand[i])continue;
+      const x=asc?k:GW-1-k,i=y*GW+x,c=sand[i];
+      if(!c)continue;
       const b=i+GW;
-      if(!sand[b]&&!bar[b]){sand[b]=sand[i];sand[i]=0;moved++;continue;}
-      const d=Math.random()<.5?1:-1;
+      if(!sand[b]&&!bar[b]){
+        let v=vel[i]<1?1:vel[i]+GRAV;if(v>VMAX)v=VMAX;
+        let n=v|0;if(Math.random()<v-n)n++;
+        let j=i;
+        while(n-->0){const nb=j+GW;if(nb>=N||sand[nb]||bar[nb])break;j=nb;}
+        if(j!==i){sand[j]=c;sand[i]=0;vel[i]=0;}
+        vel[j]=j+GW>=N?0:v;moved++;continue;   // the bottom row is never stepped, so a grain that lands there is at rest
+      }
+      if(vel[b]>0){moved++;continue;}   // the grain below is still on its way down: wait for it rather than spill sideways
+      const d=Math.random()<.5?1:-1;let slid=false;
       for(let q=0;q<2;q++){
         const dd=q?-d:d,nx=x+dd;
         if(nx<0||nx>=GW)continue;
         const t=b+dd;
         if(sand[t]||bar[t])continue;
         if(bar[i+dd]&&bar[b])continue;
-        sand[t]=sand[i];sand[i]=0;moved++;break;
+        sand[t]=c;vel[t]=t+GW>=N?0:vel[i]*.5;sand[i]=0;vel[i]=0;moved++;slid=true;break;
       }
+      if(!slid)vel[i]=0;
     }
   }
 }
@@ -545,7 +598,7 @@ function emit(dt){
       if(bar[i])break;
       if(!sand[i]){
         const j=()=>(Math.random()-.5)*10;
-        sand[i]=pack(Math.max(0,Math.min(255,r+j())),Math.max(0,Math.min(255,g+j())),Math.max(0,Math.min(255,b+j())));
+        sand[i]=pack(Math.max(0,Math.min(255,r+j())),Math.max(0,Math.min(255,g+j())),Math.max(0,Math.min(255,b+j())));vel[i]=0;
         break;
       }
     }
@@ -655,9 +708,9 @@ function makeGhost(){
   for(let c=HR*GW;c<N;c++)ghost[c]=gh[tgtIdx[c]];
 }
 // ---------- levels ----------
-const unlocked=i=>i===0||!!done[LEVELS[i-1].name];
+const unlocked=i=>i===0||!!done[LEVELS[i-1].name]||!!adOpen[LEVELS[i].name];
 function loadLevel(i){
-  hideLocked();lvl=i;const L=LEVELS[i];
+  hideLocked();lvl=i;const L=LEVELS[i];resetZoom();
   pal=L.pal.map(hex2rgb);
   tgtIdx=new Uint8Array(N);tgt=new Uint32Array(N);ghost=new Uint32Array(N);tgtCount=PN;
   let p=HR*GW;
@@ -667,7 +720,7 @@ function loadLevel(i){
   for(let c=HR*GW;c<N;c++)tgt[c]=packed[tgtIdx[c]];
   makeGhost();
   tol2=pal.map((q,a)=>{let md=1e9;pal.forEach((o,b)=>{if(a!==b)md=Math.min(md,Math.hypot(q[0]-o[0],q[1]-o[1],q[2]-o[2]));});const t=Math.max(22,Math.min(70,md/2));return t*t;});
-  sand.fill(0);segs=[];rebuild();undo=[];won=false;settle=0;prog=0;
+  sand.fill(0);vel.fill(0);segs=[];rebuild();undo=[];won=false;settle=0;prog=0;
   submitted=false;resultShown=false;setLocked(false);$('submit').textContent='Submit';$('submit').classList.remove('restart');elapsed=0;timing=false;finalTime=0;
   $('undo').disabled=true;
   buildRegions();$('warn').classList.remove('show');
@@ -791,7 +844,7 @@ function drawPreview(){
   }
 }
 cv.addEventListener('pointerdown',e=>{
-  e.preventDefault();if(submitted)return;timing=true;cv.setPointerCapture(e.pointerId);
+  e.preventDefault();if(zoomPointerDown(e))return;if(submitted)return;timing=true;cv.setPointerCapture(e.pointerId);polyLenAtDown=polyPts.length;
   const [x,y]=toGrid(e);px=Math.floor(x);py=Math.floor(y);
   if(tool==='pour'){snap();pouring=true;settle=0;}
   else if(tool==='bar'){
@@ -807,6 +860,7 @@ cv.addEventListener('pointerdown',e=>{
   }else{erasedThisGesture=false;eraseAt(x,y);}
 });
 cv.addEventListener('pointermove',e=>{
+  if(zoomPointerMove(e))return;
   if(!(e.buttons||e.pressure))return;
   const [x,y]=toGrid(e);
   if(tool==='pour'&&pouring){px=Math.floor(x);py=Math.floor(y);}
@@ -846,8 +900,8 @@ function endGesture(){
   }
   pouring=false;drawStart=drawEnd=null;curvePts=[];circ=null;box=null;
 }
-cv.addEventListener('pointerup',endGesture);
-cv.addEventListener('pointercancel',endGesture);
+cv.addEventListener('pointerup',e=>{if(!zoomPointerUp(e))endGesture();});
+cv.addEventListener('pointercancel',e=>{if(!zoomPointerUp(e))endGesture();});
 function eraseAt(x,y){
   let bi=-1,bd=5;
   segs.forEach((sg,i)=>{const d=distSeg(x,y,sg);if(d<bd){bd=d;bi=i;}});
@@ -877,7 +931,7 @@ function setTool(t){
 $('sClose').onclick=()=>{if(shape==='curve'&&curveStage===1){commitCurve(null);return;}finishPoly(true);};
 $('tPour').onclick=()=>setTool('pour');$('tBar').onclick=()=>setTool('bar');
 $('undo').onclick=doUndo;
-$('reset').onclick=()=>{if(submitted)return;snap();sand.fill(0);segs=[];rebuild();won=false;settle=0;};
+$('reset').onclick=()=>{if(submitted)return;snap();sand.fill(0);vel.fill(0);segs=[];rebuild();won=false;settle=0;};
 $('prev').onclick=()=>{if(lvl>0)goLevel(lvl-1);};$('next').onclick=()=>{if(lvl<LEVELS.length-1&&unlocked(lvl+1))goLevel(lvl+1);};
 $('flow').oninput=e=>{flow=+e.target.value;$('flowv').textContent=flow+'/s';};
 const thumbCache=[];
@@ -928,11 +982,31 @@ function showLocked(i){
   let far=0;while(far<LEVELS.length-1&&unlocked(far+1))far++;
   $('lockBack').textContent='Go to '+(far+1)+' · '+LEVELS[far].name;$('lockBack').dataset.to=far;
   setLocked(true);$('prev').disabled=$('next').disabled=true;
-  lockShown=i;$('lockView').classList.remove('hidden');$('cline').style.visibility='hidden';layout();
+  lockShown=i;refreshLockAd();$('lockView').classList.remove('hidden');$('zoom').classList.add('hidden');$('cline').style.visibility='hidden';layout();
 }
-function hideLocked(){if(lockShown<0)return;lockShown=-1;$('lockView').classList.add('hidden');$('cline').style.visibility='';
+function hideLocked(){if(lockShown<0)return;lockShown=-1;$('lockView').classList.add('hidden');$('zoom').classList.remove('hidden');$('cline').style.visibility='';
   setLocked(submitted);if($('submit').classList.contains('restart'))$('submit').disabled=false;$('prev').disabled=lvl===0;$('next').disabled=lvl===LEVELS.length-1||!unlocked(lvl+1);}
 $('lockBack').onclick=()=>{const to=+$('lockBack').dataset.to;hideLocked();goLevel(to);};
+// second way in (CrazyGames only): watch a rewarded ad to open this one picture. Hidden where there are no ads (sandseed.app, the app).
+// With an ad blocker, or after an ad couldn't be found, the button gives way to a short note, never a button that does nothing.
+let adRetryAt=0,adRetryT=0;
+function refreshLockAd(){
+  const b=$('lockAd'),n=$('lockAdNote'),st=Ads.rewardState();
+  let note='';
+  if(st==='adblock')note='Ad blocker on: turn it off and reload to unlock pictures with a short ad.';
+  else if(st==='ok'&&Date.now()<adRetryAt){note='No ad available right now. Try again in a minute.';clearTimeout(adRetryT);adRetryT=setTimeout(()=>{if(lockShown>=0)refreshLockAd();},adRetryAt-Date.now()+50);}
+  b.classList.toggle('hidden',st!=='ok'||!!note);b.disabled=false;$('lockBack').disabled=false;
+  n.textContent=note;n.classList.toggle('hidden',!note);
+}
+$('lockAd').onclick=async()=>{
+  const i=lockShown;if(i<0||Ads.busy)return;
+  $('lockAd').disabled=$('lockBack').disabled=true;   // no input while the ad is requested or playing
+  const r=await Ads.rewarded();
+  if(r!=='finished'){adRetryAt=Date.now()+60000;if(lockShown===i)refreshLockAd();return;}   // no reward without a finished ad
+  adOpen[LEVELS[i].name]=1;saveProgress();
+  hideLocked();loadLevel(i);   // straight in: no break ad on top of the one just watched
+  $('hint').textContent='🔓 Unlocked '+(i+1)+' · '+LEVELS[i].name+'. Enjoy!';
+};
 $('home').addEventListener('click',hideLocked);
 $('logo').onclick=()=>$('home').click();   // wide screens: the title in the left panel takes the place of the Home button
 // picture name and info: the header on phones, the left panel on wide screens
@@ -992,10 +1066,10 @@ function showResult(){
   resultShown=true;measure();
   const L=LEVELS[lvl],pct=Math.round(prog*100),ok=prog>=THR,par=parOf(lvl);
   const mult=timeMult(finalTime,par),score=Math.round(prog*1000*mult);
-  let newBest=false;
+  let newBest=false,prevBest=0;
   if(ok){
     done[L.name]=1;
-    const b=best[L.name];
+    const b=best[L.name];prevBest=b?b.s:0;
     if(!b||score>b.s){best[L.name]={s:score,p:pct,t:Math.round(finalTime),a:Math.max(pct,b?bestAcc(b):0)};newBest=true;}
     else if(pct>bestAcc(b))b.a=pct;   // best accuracy is kept on its own: it can come from a different attempt
     saveProgress();
@@ -1012,7 +1086,21 @@ function showResult(){
   if(!ok){$('submit').textContent='Restart';$('submit').classList.add('restart');$('submit').disabled=false;}   // a failed attempt: Submit becomes Restart
   haptic(ok?'win':'fail');
   $('winBox').classList.remove('hidden');
+  if(newBest&&prevBest)showHighScore(score,prevBest);   // only when an earlier best on this level was beaten, not on a first pass
 }
+function showHighScore(score,prev){
+  $('hiScore').textContent=score;$('hiWas').textContent='Previous best: '+prev;
+  const c=$('hiBox');c.querySelectorAll('.bit').forEach(e=>e.remove());
+  const cols=['#ff5fa2','#ffd23f','#3fd0c9','#a97cf0','#ff8ac2'];
+  for(let i=0;i<40;i++){const e=document.createElement('i');e.className='bit';
+    e.style.left=(Math.random()*100)+'%';e.style.background=cols[i%cols.length];
+    e.style.setProperty('--dx',(Math.random()*80-40)+'px');e.style.setProperty('--r',(Math.random()*720-360)+'deg');
+    e.style.animationDuration=(1.8+Math.random()*1.6)+'s';e.style.animationDelay=(Math.random()*.8)+'s';c.append(e);}
+  $('hiBox').classList.remove('hidden');$('hiClose').focus();
+}
+$('hiClose').onclick=()=>$('hiBox').classList.add('hidden');
+$('hiBox').onclick=e=>{if(e.target.id==='hiBox')$('hiBox').classList.add('hidden');};
+addEventListener('keydown',e=>{if(!$('hiBox').classList.contains('hidden')&&(e.key==='Escape'||e.key==='Enter')){e.preventDefault();e.stopImmediatePropagation();$('hiBox').classList.add('hidden');}},true);
 $('submit').onclick=()=>{if($('submit').classList.contains('restart')){loadLevel(lvl);return;}submitPicture();};
 $('again').onclick=()=>{$('winBox').classList.add('hidden');loadLevel(lvl);};
 $('keep').onclick=()=>$('winBox').classList.add('hidden');
@@ -1026,13 +1114,104 @@ function layout(){
   // so snap unless it costs over 12%; on high-density screens it is invisible, so only snap when it costs under 2%
   const s=(raw-fl)/raw<(dpr>=2?.02:.12)?fl:raw;
   const cw=Math.floor(GW*s*dpr)/dpr,ch=Math.floor(GH*s*dpr)/dpr;
-  cv.style.width=cw+'px';cv.style.height=ch+'px';
-  const ck=$('clock'),hh=HR*(ch/GH);ck.style.left=cv.offsetLeft+'px';ck.style.top=cv.offsetTop+'px';ck.style.width=cw+'px';ck.style.height=(hh-16)+'px';ck.style.paddingTop='4px';
-  ck.style.boxShadow='0 16px 0 #14161f';   // the dark fills down to the count line, behind its label
-  const cl=$('cline');cl.style.left=(cv.offsetLeft+8)+'px';cl.style.top=(cv.offsetTop+HR*(ch/GH)-15)+'px';
-  const lv=$('lockView');lv.style.left=cv.offsetLeft+'px';lv.style.top=cv.offsetTop+'px';lv.style.width=cw+'px';lv.style.height=ch+'px';
+  const bd=$('board');bd.style.width=cw+'px';bd.style.height=ch+'px';
+  boardW=cw;boardH=ch;applyZoom();
+  const lv=$('lockView');lv.style.left=bd.offsetLeft+'px';lv.style.top=bd.offsetTop+'px';lv.style.width=cw+'px';lv.style.height=ch+'px';
+  const zm=$('zoom');zm.style.left=(bd.offsetLeft+cw-8-zm.offsetWidth)+'px';zm.style.top=(bd.offsetTop+ch-8-zm.offsetHeight)+'px';
 }
-// keyboard shortcuts (desktop): P pour, W (or T) walls, Enter submit, 1-9 colour, Cmd/Ctrl+Z undo, [ ] previous / next picture
+// ---------- zoom ----------
+// The board keeps its size on screen; zooming enlarges the canvas (and the clock behind its headroom) inside it, and the board
+// clips it. zoom is the scale, panX/panY how far the enlarged canvas is shifted left/up, in screen pixels.
+const ZMAX=4;
+let boardW=1,boardH=1,zoom=1,panX=0,panY=0;
+function applyZoom(){
+  zoom=Math.max(1,Math.min(ZMAX,zoom));
+  if(zoom<1.02)zoom=1;
+  const w=boardW*zoom,h=boardH*zoom;
+  panX=Math.max(0,Math.min(w-boardW,panX));panY=Math.max(0,Math.min(h-boardH,panY));
+  cv.style.width=w+'px';cv.style.height=h+'px';cv.style.left=-panX+'px';cv.style.top=-panY+'px';
+  const ck=$('clock'),hh=HR*(h/GH);ck.style.left=-panX+'px';ck.style.top=-panY+'px';ck.style.width=w+'px';ck.style.height=(hh-16)+'px';ck.style.paddingTop='4px';
+  ck.style.boxShadow='0 16px 0 #14161f';   // the dark fills down to the count line, behind its label
+  const cl=$('cline'),bd=$('board'),ly=hh-panY;cl.style.left=(bd.offsetLeft+8)+'px';cl.style.top=(bd.offsetTop+ly-15)+'px';
+  cl.style.opacity=ly>=15&&ly<=boardH?'':'0';   // only while its line is in view
+  $('zIn').disabled=zoom>=ZMAX;$('zOut').disabled=zoom<=1;
+}
+// zoom to z keeping the point (fx,fy) of the board (screen pixels from its top left) where it is
+function zoomAt(z,fx,fy){
+  const cx=(fx+panX)/zoom,cy=(fy+panY)/zoom;
+  zoom=Math.max(1,Math.min(ZMAX,z));panX=cx*zoom-fx;panY=cy*zoom-fy;applyZoom();
+}
+const ZSTEP=1.5;
+function zoomBy(f){
+  // buttons and keys zoom about the middle of the view, or the last place the mouse was over the board
+  const fx=zoomFocus?zoomFocus[0]:boardW/2,fy=zoomFocus?zoomFocus[1]:boardH/2;
+  zoomAt(zoom*f,fx,fy);
+}
+function resetZoom(){zoom=1;panX=panY=0;applyZoom();}
+let zoomFocus=null;
+$('zIn').onclick=()=>zoomBy(ZSTEP);
+$('zOut').onclick=()=>zoomBy(1/ZSTEP);
+const boardPt=e=>{const r=$('board').getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+// mouse wheel / trackpad: the wheel (or a trackpad pinch or scroll) zooms at the pointer; Shift + wheel pans once zoomed in
+$('board').addEventListener('wheel',e=>{
+  e.preventDefault();
+  const [fx,fy]=boardPt(e),k=e.deltaMode===1?16:e.deltaMode===2?boardH:1;
+  if(e.shiftKey){panX+=e.deltaX*k;panY+=e.deltaY*k;applyZoom();return;}   // browsers turn Shift + wheel into sideways scrolling
+  zoomAt(zoom*Math.exp(-Math.max(-40,Math.min(40,e.deltaY*k))*.01),fx,fy);   // a mouse notch is about 1.5x
+},{passive:false});
+$('board').addEventListener('pointermove',e=>{if(e.pointerType==='mouse')zoomFocus=boardPt(e);});
+$('board').addEventListener('pointerleave',()=>{zoomFocus=null;});
+$('board').addEventListener('contextmenu',e=>e.preventDefault());
+// two fingers on the board (touch): pinch to zoom, drag to pan. The first finger may already have started pouring or drawing;
+// that is taken back, and nothing more happens on the board until every finger is lifted.
+const touches=new Map();
+let pinch=null,gestureBlocked=false,mousePan=null,polyLenAtDown=0;
+function cancelGesture(){
+  if(tool==='pour'&&pouring)doUndo();
+  else if(tool==='erase'&&erasedThisGesture)doUndo();
+  else if(tool==='bar'){
+    if(shape==='curve'){if(curveStage===0)curveA=curveB=null;else curveP=null;}
+    if(shape==='poly'&&polyPts.length>polyLenAtDown){polyPts.pop();$('sClose').disabled=polyPts.length<2;$('undo').disabled=!undo.length&&!polyPts.length;}
+    dragVertex=false;
+  }
+  pouring=false;drawStart=drawEnd=null;curvePts=[];circ=null;box=null;
+}
+function pinchState(){
+  const [a,b]=[...touches.values()],r=$('board').getBoundingClientRect();
+  return {d:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),mx:(a[0]+b[0])/2-r.left,my:(a[1]+b[1])/2-r.top};
+}
+// returns true when the event belongs to a zoom gesture and the board should not pour or draw
+function zoomPointerDown(e){
+  if(e.pointerType==='mouse'){
+    if(e.button===0)return false;
+    if(zoom>1){mousePan={x:e.clientX,y:e.clientY,px:panX,py:panY};cv.setPointerCapture(e.pointerId);}   // right or middle drag pans
+    return true;
+  }
+  touches.set(e.pointerId,[e.clientX,e.clientY]);
+  if(touches.size===2&&!submitted){
+    cancelGesture();gestureBlocked=true;peek=false;
+    const p=pinchState();pinch={...p,z:zoom,cx:(p.mx+panX)/zoom,cy:(p.my+panY)/zoom};
+  }
+  return gestureBlocked||touches.size>1;
+}
+function zoomPointerMove(e){
+  if(mousePan&&e.pointerType==='mouse'){panX=mousePan.px-(e.clientX-mousePan.x);panY=mousePan.py-(e.clientY-mousePan.y);applyZoom();return true;}
+  if(touches.has(e.pointerId))touches.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pinch&&touches.size===2){
+    const p=pinchState();zoom=Math.max(1,Math.min(ZMAX,pinch.z*p.d/pinch.d));
+    panX=pinch.cx*zoom-p.mx;panY=pinch.cy*zoom-p.my;applyZoom();
+  }
+  return gestureBlocked;
+}
+function zoomPointerUp(e){
+  if(e.pointerType==='mouse'&&mousePan){mousePan=null;return true;}
+  touches.delete(e.pointerId);
+  if(touches.size<2)pinch=null;
+  const was=gestureBlocked;
+  if(!touches.size)gestureBlocked=false;
+  return was;
+}
+// keyboard shortcuts (desktop): P pour, W (or T) walls, Enter submit, 1-9 colour, Cmd/Ctrl+Z undo, [ ] previous / next picture, + / - zoom, 0 whole picture
 addEventListener('keydown',e=>{
   if(e.target.closest&&e.target.closest('input,textarea'))return;
   if(!$('title').classList.contains('gone')||!$('lvlBox').classList.contains('hidden')||!$('winBox').classList.contains('hidden'))return;
@@ -1040,6 +1219,9 @@ addEventListener('keydown',e=>{
   if(lockShown>=0)return;
   if((e.metaKey||e.ctrlKey)&&k==='z'&&!e.shiftKey){e.preventDefault();doUndo();return;}
   if(e.metaKey||e.ctrlKey||e.altKey||submitted)return;
+  if(k==='+'||k==='='){zoomBy(ZSTEP);return;}
+  if(k==='-'||k==='_'){zoomBy(1/ZSTEP);return;}
+  if(k==='0'){resetZoom();return;}
   if(k==='p')setTool('pour');
   else if(k==='t'||k==='w')setTool('bar');
   else if(k==='enter'&&!$('submit').disabled){e.preventDefault();$('submit').click();}
@@ -1078,7 +1260,7 @@ addEventListener('load',layout);setTimeout(layout,300);
 // Only used when the game runs on CrazyGames (always inside their iframe), or with ?crazy for local testing
 // (their SDK shows a placeholder ad on localhost). Elsewhere the SDK is "disabled" and is never called.
 const CG=(()=>{
-  let sdk=null,playing=false;
+  let sdk=null,playing=false,adblock=false;
   const want=()=>{
     try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())return false;}catch(e){}
     if(/[?&]crazy\b/.test(location.search))return true;
@@ -1094,6 +1276,8 @@ const CG=(()=>{
         await S.init();
         if(S.environment!=='crazygames'&&S.environment!=='local')return;
         sdk=S;playing=false;sync();
+        try{adblock=!!(await S.ad.hasAdblock());}catch(e){}
+        if(lockShown>=0)refreshLockAd();
         loadSaves();
         try{S.user.addAuthListener(()=>loadSaves());}catch(e){}   // signing in swaps to the account's saves: merge them in
       }catch(e){}
@@ -1104,7 +1288,7 @@ const CG=(()=>{
   function sync(){
     if(!sdk)return;
     const open=id=>{const c=$(id).classList;return !c.contains('hidden')&&!c.contains('gone');};
-    const now=!open('title')&&!open('lvlBox')&&!open('winBox')&&!open('howBox')&&!open('scoreBox')&&!Ads.busy;
+    const now=!open('title')&&!open('lvlBox')&&!open('winBox')&&!open('hiBox')&&!open('howBox')&&!open('scoreBox')&&!Ads.busy;
     if(now===playing)return;playing=now;
     try{now?sdk.game.gameplayStart():sdk.game.gameplayStop();}catch(e){}
   }
@@ -1115,6 +1299,7 @@ const CG=(()=>{
       const D=sdk.data,rd=JSON.parse(D.getItem('sandDone3')||'{}'),rb=JSON.parse(D.getItem('sandBest1')||'{}');
       let changed=false;
       for(const k in rd)if(rd[k]&&!done[k]){done[k]=1;changed=true;}
+      const ra=JSON.parse(D.getItem('sandAdOpen1')||'{}');for(const k in ra)if(ra[k]&&!adOpen[k]){adOpen[k]=1;changed=true;}
       for(const k in rb){const r=rb[k];if(!r||typeof r.s!=='number')continue;
         if(!best[k]||r.s>best[k].s){const a=Math.max(bestAcc(r),best[k]?bestAcc(best[k]):0);best[k]={...r,a};changed=true;}
         else if(bestAcc(r)>bestAcc(best[k])){best[k].a=bestAcc(r);changed=true;}}
@@ -1123,9 +1308,9 @@ const CG=(()=>{
   }
   function save(){
     if(!sdk)return;
-    try{sdk.data.setItem('sandDone3',JSON.stringify(done));sdk.data.setItem('sandBest1',JSON.stringify(best));}catch(e){}
+    try{sdk.data.setItem('sandDone3',JSON.stringify(done));sdk.data.setItem('sandBest1',JSON.stringify(best));sdk.data.setItem('sandAdOpen1',JSON.stringify(adOpen));}catch(e){}
   }
-  return {load,sync,save,want,get ad(){return sdk&&sdk.ad;},get on(){return !!sdk;}};
+  return {load,sync,save,want,get ad(){return sdk&&sdk.ad;},get on(){return !!sdk;},get adblock(){return adblock;}};
 })();
 
 // ---------- interstitial ads ----------
@@ -1199,6 +1384,22 @@ const Ads=(()=>{
       busy=true;CG.sync();lastResult=await show(p);busy=false;CG.sync();
     },
     init(){if(provider()==='admob')setTimeout(startAdMob,900);},   // after the title has painted, so the prompts appear over it
+    // rewarded ads: CrazyGames only (plus the ?testads placeholder). 'ok', 'adblock' or 'none'
+    rewardState(){const p=provider();if(p==='crazy')return CG.adblock?'adblock':'ok';return p==='test'?'ok':'none';},
+    // resolves 'finished' only when the whole ad played; anything else (no fill, adblock, cooldown, timeout) means no reward
+    async rewarded(){
+      const p=provider();if(busy||(p!=='crazy'&&p!=='test'))return 'none';
+      busy=true;CG.sync();
+      const r=await new Promise(done=>{
+        let over=false;const end=x=>{if(over)return;over=true;clearTimeout(t);done(x);};
+        const t=setTimeout(()=>end('timeout'),120000);
+        try{
+          if(p==='crazy')CG.ad.requestAd('rewarded',{adStarted:()=>{},adFinished:()=>end('finished'),adError:e=>end('error:'+((e&&e.code)||'other'))});
+          else{$('testAd').classList.remove('hidden');setTimeout(()=>{$('testAd').classList.add('hidden');end(/[?&]testads=fail\b/.test(location.search)?'error:unfilled':'finished');},1500);}
+        }catch(e){end('exception');}
+      });
+      busy=false;CG.sync();lastResult=r;return r;
+    },
     showPrivacyOptions,
     get privacyRequired(){return privacyRequired;},
     get state(){return {since,gap,adShown,lastResult,provider:provider()};},
@@ -1219,6 +1420,7 @@ let progRef=null,progReady=false,pendingSave=false;
 function saveLocal(){
   try{localStorage.setItem('sandDone3',JSON.stringify(done));}catch(e){}
   try{localStorage.setItem('sandBest1',JSON.stringify(best));}catch(e){}
+  try{localStorage.setItem('sandAdOpen1',JSON.stringify(adOpen));}catch(e){}
   CG.save();
 }
 // saved progress arrived after the game started: if the player hasn't touched picture 1 yet, jump to their first unfinished picture
@@ -1311,7 +1513,7 @@ $('tick').style.left=(THR*100)+'%';
 layout();
 let startLvl=0;while(startLvl<LEVELS.length-1&&done[LEVELS[startLvl].name])startLvl++;
 loadLevel(startLvl);layout();refreshTitle();Ads.init();CG.load();
-{const mo=new MutationObserver(()=>CG.sync());['title','lvlBox','winBox','howBox','scoreBox'].forEach(id=>mo.observe($(id),{attributes:true,attributeFilter:['class']}));}
+{const mo=new MutationObserver(()=>CG.sync());['title','lvlBox','winBox','howBox','scoreBox','hiBox'].forEach(id=>mo.observe($(id),{attributes:true,attributeFilter:['class']}));}
 requestAnimationFrame(frame);
 if(/[?&]debug\b/.test(location.search))window.__sand={Ads,CG,goLevel,get lvl(){return lvl},get prog(){return prog},get segs(){return segs},loadLevel,
   test:{startTimer(){timing=true;},get tgtIdx(){return tgtIdx},get sand(){return sand},get bar(){return bar},step,commitShape,drop(x,y,n){const c=pack(200,60,60);for(let k=0;k<n;k++){for(let q=0;q<8;q++){const yy=y-q,i=yy*GW+x;if(yy<0)break;if(bar[i])break;if(!sand[i]){sand[i]=c;break;}}}},pourAt:(x,y)=>{px=x;py=y;pouring=true;tool='pour';},stop:()=>{pouring=false;}}};

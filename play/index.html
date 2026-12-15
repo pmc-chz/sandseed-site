@@ -22,6 +22,13 @@
   header .name{flex:1;min-width:0;text-align:center;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:34px}
   header #prev,header #next,header #home,header #info{min-height:34px;width:36px;padding:0}
   header #info{width:34px;border-radius:50%;font:italic 800 17px Georgia,serif;background:#3fd0c9;border-color:#3fd0c9;color:#fff}
+  /* music on/off: round, like the info button */
+  .mus{width:34px;min-height:34px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
+  .mus .ic{width:17px;height:17px}
+  .mus.off{opacity:.6}
+  #music,#musicT{border-radius:50%}
+  #musicT{position:absolute;z-index:3;top:calc(env(safe-area-inset-top) + 10px);left:12px;width:38px;min-height:38px;background:#ffffff8c;border:1px solid #fff;color:#3b2a5a}
+  .wide .brand .mus{width:36px;min-height:36px}
   /* phones: How to play popup (the same steps as the desktop panel) */
   #howBox .card,#scoreBox .card{width:min(92vw,360px);background:#ff9fcd;border:3px solid #fff;color:#3b1d4a;text-align:left}
   #howBox h2,#scoreBox h2{text-align:center}
@@ -327,6 +334,8 @@
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
   <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6H4.5a3 3 0 0 0 3 4M16.5 6h3a3 3 0 0 1-3 4M12 13.5V17M8.5 20h7l-1-3h-5z"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.5" fill="currentColor"/></symbol>
+  <symbol id="i-note-off" viewBox="0 0 24 24"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.5" fill="currentColor"/><path d="M3.5 3.5l17 17" stroke-width="2.4"/></symbol>
   <symbol id="i-done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
 </defs></svg>
 <svg id="dunes" viewBox="0 0 1600 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60C260 20 520 30 800 62S1340 96 1600 50V160H0Z" fill="#fd5501" opacity=".5"/><path d="M0 98C300 70 560 80 820 104S1360 124 1600 92V160H0Z" fill="#be3c78" opacity=".55"/><path d="M0 132C280 112 600 118 860 136S1380 146 1600 126V160H0Z" fill="#833c14" opacity=".7"/></svg>
@@ -337,6 +346,7 @@
     <button id="prev" aria-label="Previous level"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button>
     <button class="name" id="lvlname" style="background:none;border:0;color:inherit;font:inherit;font-weight:700"></button>
     <button id="next" aria-label="Next level"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button>
+    <button id="music" class="mus" aria-label="Music" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg></button>
     <button id="info" aria-label="How to play">i</button>
     <button id="submit">Submit</button>
   </header>
@@ -359,7 +369,7 @@
     <div class="row flow" id="flowRow"><span>Flow</span><input type="range" id="flow" min="100" max="6000" value="1500"><span id="flowv">1500/s</span></div>
   </div>
   <aside id="wideL" class="panel" aria-label="Picture">
-    <div class="brand"><button class="logo" id="logo" title="Back to the start screen" aria-label="Sandseed: back to the start screen">Sand<b>seed</b></button></div>
+    <div class="brand" id="slBrand"><button class="logo" id="logo" title="Back to the start screen" aria-label="Sandseed: back to the start screen">Sand<b>seed</b></button></div>
     <div class="sec" id="wNum"></div>
     <div id="wName"></div>
     <div id="wStars"></div>
@@ -407,6 +417,7 @@
   <span class="grain" style="left:49%;background:#be3c78;animation-delay:1.7s"></span>
   <span class="grain" style="left:55%;background:#7ff1ff;animation-delay:2.4s"></span>
   <button class="go" id="play">Play</button>
+  <button class="mus" id="musicT" aria-label="Music" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg></button>
   <button class="privacy hidden" id="privacyBtn">Privacy &amp; ad choices</button>
   <div class="sub" id="titleSub">sandseed.app</div>
 </div>
@@ -1267,7 +1278,7 @@ addEventListener('keydown',e=>{
 // Each control keeps its own element (and handlers); a marker remembers where it goes back to on a narrow screen.
 const WIDE=matchMedia('(min-aspect-ratio:11/10) and (min-width:600px)');
 const MOVES=[['meter','slMeter'],['prev','slNav',true],['next','slNav'],
-  ['colRow','slPour'],['flowRow','slPour'],['shapes','slWalls'],['undo','slEdit'],['reset','slEdit'],['submit','slSubmit']];
+  ['colRow','slPour'],['flowRow','slPour'],['shapes','slWalls'],['undo','slEdit'],['reset','slEdit'],['submit','slSubmit'],['music','slBrand']];
 const homes={};
 function arrange(){
   const w=WIDE.matches;
@@ -1310,6 +1321,7 @@ const CG=(()=>{
         await S.init();
         if(S.environment!=='crazygames'&&S.environment!=='local')return;
         sdk=S;playing=false;sync();
+        try{Music.platformMute=S.game.settings.muteAudio;S.game.addSettingsChangeListener(st=>{Music.platformMute=st&&st.muteAudio;});}catch(e){}   // their mute wins over ours
         try{adblock=!!(await S.ad.hasAdblock());}catch(e){}
         if(lockShown>=0)refreshLockAd();
         loadSaves();
@@ -1415,7 +1427,7 @@ const Ads=(()=>{
       since=0;gap=pickGap();
       const p=provider();
       if(!p)return;
-      busy=true;CG.sync();lastResult=await show(p);busy=false;CG.sync();
+      busy=true;CG.sync();Music.sync();lastResult=await show(p);busy=false;CG.sync();Music.sync();
     },
     init(){if(provider()==='admob')setTimeout(startAdMob,900);},   // after the title has painted, so the prompts appear over it
     // rewarded ads: CrazyGames only (plus the ?testads placeholder). 'ok', 'adblock' or 'none'
@@ -1423,7 +1435,7 @@ const Ads=(()=>{
     // resolves 'finished' only when the whole ad played; anything else (no fill, adblock, cooldown, timeout) means no reward
     async rewarded(){
       const p=provider();if(busy||(p!=='crazy'&&p!=='test'))return 'none';
-      busy=true;CG.sync();
+      busy=true;CG.sync();Music.sync();
       const r=await new Promise(done=>{
         let over=false;const end=x=>{if(over)return;over=true;clearTimeout(t);done(x);};
         const t=setTimeout(()=>end('timeout'),120000);
@@ -1432,7 +1444,7 @@ const Ads=(()=>{
           else{$('testAd').classList.remove('hidden');setTimeout(()=>{$('testAd').classList.add('hidden');end(/[?&]testads=fail\b/.test(location.search)?'error:unfilled':'finished');},1500);}
         }catch(e){end('exception');}
       });
-      busy=false;CG.sync();lastResult=r;return r;
+      busy=false;CG.sync();Music.sync();lastResult=r;return r;
     },
     showPrivacyOptions,
     get privacyRequired(){return privacyRequired;},
@@ -1440,6 +1452,107 @@ const Ads=(()=>{
     get busy(){return busy;}
   };
 })();
+
+// ---------- music: "Sand drift", generated live with Web Audio (no audio files, so nothing to license) ----------
+// Warm pad chords that change every two bars, plus soft bells now and then on a major pentatonic scale, through a
+// generated reverb. Starts on the player's first tap or key (browser autoplay rules). Silent while an ad plays, while the
+// tab is hidden, when the player turns it off (remembered), and whenever CrazyGames' own mute setting is on.
+const Music=(()=>{
+  let on=true;try{on=localStorage.getItem('sandMusic1')!=='off';}catch(e){}
+  let ac=null,master=null,eng=null,timer=0,started=false,platformMute=false,playing=false,stopT=0;
+  const VOL=.4;
+  function engine(ctx,out){
+    const hz=m=>440*Math.pow(2,(m-69)/12),scale=[0,2,4,7,9],root=50,beat=60/56,barLen=beat*4;
+    const chords=[[0,4,7,11],[-3,0,4,7],[5,9,12,16],[2,5,9,12]];
+    const rv=ctx.createConvolver(),len=Math.round(ctx.sampleRate*3.2),ir=ctx.createBuffer(2,len,ctx.sampleRate);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);}
+    rv.buffer=ir;
+    const wet=ctx.createGain();wet.gain.value=.55;rv.connect(wet);wet.connect(out);
+    const dry=ctx.createGain();dry.gain.value=.7;dry.connect(out);
+    const send=n=>{n.connect(dry);n.connect(rv);};
+    function pad(t,notes,dur){
+      const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=900;f.Q.value=.3;
+      const g=ctx.createGain();g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(.1,t+dur*.4);g.gain.linearRampToValueAtTime(0,t+dur*1.15);
+      f.connect(g);send(g);
+      for(const n of notes)for(const det of[-6,6]){
+        const o=ctx.createOscillator();o.type='triangle';o.frequency.value=hz(root+n);o.detune.value=det;
+        o.connect(f);o.start(t);o.stop(t+dur*1.2);
+      }
+    }
+    function bell(t,m,v){
+      const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);
+      g.gain.exponentialRampToValueAtTime(.0005,t+3.5);send(g);
+      for(const [r,a] of [[1,1],[2.76,.25],[5.4,.08]]){const o=ctx.createOscillator(),og=ctx.createGain();
+        o.frequency.value=hz(m)*r;og.gain.value=a;o.connect(og);og.connect(g);o.start(t);o.stop(t+3.6);}
+    }
+    let next=0,bar=0,last=root+12;
+    const walk=()=>{const opts=[];for(let o=12;o<=24;o+=12)for(const s of scale)opts.push(root+o+s);
+      const near=opts.filter(m=>Math.abs(m-last)<=5&&m!==last);last=near[Math.floor(Math.random()*near.length)]||last;return last;};
+    return {
+      restart(){next=ctx.currentTime+.15;},
+      schedule(until){
+        while(next<until){
+          const t=next,ch=chords[bar%chords.length];
+          pad(t,ch,barLen*2);
+          for(let b=0;b<8;b++)if(Math.random()<.45)bell(t+b*beat+(Math.random()-.5)*.08,walk(),.16*(.6+.4*Math.random()));
+          next+=barLen*2;bar++;
+        }
+      }
+    };
+  }
+  const audible=()=>on&&!platformMute&&!document.hidden&&!(typeof Ads!=='undefined'&&Ads.busy);
+  function init(){
+    if(ac)return;
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    try{ac=new AC();master=ac.createGain();master.gain.value=0;master.connect(ac.destination);eng=engine(ac,master);}catch(e){ac=null;}
+  }
+  function sync(){
+    refresh();
+    if(!started||!ac)return;
+    const want=audible();
+    if(want===playing)return;playing=want;
+    const t=ac.currentTime;clearTimeout(stopT);
+    master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);
+    if(want){
+      ac.resume().catch(()=>{});
+      if(!timer){eng.restart();eng.schedule(ac.currentTime+4);timer=setInterval(()=>eng.schedule(ac.currentTime+4),1000);}
+      master.gain.linearRampToValueAtTime(VOL,t+2.5);
+    }else{
+      master.gain.linearRampToValueAtTime(0,t+.4);
+      // after the fade: stop scheduling notes and suspend the audio, so nothing runs while it is quiet
+      stopT=setTimeout(()=>{clearInterval(timer);timer=0;ac.suspend().catch(()=>{});},500);
+    }
+  }
+  function refresh(){
+    const off=!on||platformMute;
+    for(const id of ['music','musicT']){const b=$(id);if(!b)continue;
+      b.classList.toggle('off',off);b.setAttribute('aria-pressed',String(!off));
+      const u=b.querySelector('use');if(u)u.setAttribute('href',off?'#i-note-off':'#i-note');
+      const l=platformMute?'Music muted by the site\'s sound setting':on?'Music on (tap to turn off)':'Music off (tap to turn on)';
+      b.title=l;b.setAttribute('aria-label',l);}
+  }
+  // the first tap, click or key anywhere starts the audio (browsers only allow sound after the player interacts)
+  function begin(){
+    if(started)return;started=true;init();
+    removeEventListener('pointerdown',begin,true);removeEventListener('keydown',begin,true);
+    if(ac&&!audible())ac.suspend().catch(()=>{});
+    sync();
+  }
+  addEventListener('pointerdown',begin,true);addEventListener('keydown',begin,true);
+  document.addEventListener('visibilitychange',sync);
+  return {
+    sync,
+    toggle(){
+      on=!on;try{localStorage.setItem('sandMusic1',on?'on':'off');}catch(e){}
+      begin();sync();
+    },
+    set platformMute(v){platformMute=!!v;sync();},
+    get on(){return on;},
+    get state(){return {on,platformMute,started,playing,ctx:ac&&ac.state};}
+  };
+})();
+for(const id of ['music','musicT'])$(id).onclick=e=>{e.stopPropagation();Music.toggle();};
 let navLock=false;
 // every move to a different picture goes through here, so an ad can slot in between
 async function goLevel(i){

@@ -58,6 +58,8 @@
   #cline{position:absolute;z-index:2;pointer-events:none;font-size:11px;font-weight:600;letter-spacing:.3px;color:#ffcd46;text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap}
   #stage{min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
   #board{position:relative;flex:none;overflow:hidden;box-shadow:0 0 0 2px #3a3f8c;border-radius:2px;touch-action:none;z-index:1}
+  #head{position:absolute;left:0;top:0;z-index:1;image-rendering:pixelated;touch-action:none}
+  #view{position:absolute;left:0;overflow:hidden;z-index:1;touch-action:none}
   canvas#c{image-rendering:pixelated;border:0;touch-action:none;background:transparent;position:absolute;left:0;top:0;z-index:1}
   #zoom{position:absolute;z-index:4;display:flex;align-items:flex-end;gap:6px;touch-action:none}
   #zoom.hidden{display:none}
@@ -340,7 +342,7 @@
   </header>
   <div class="meter" id="meter"><div class="track"><div id="fill"></div><div id="tick"></div></div><div id="pct">0%</div><div id="timer" title="Time">0:00</div></div>
   </div>
-  <div id="stage"><div id="hint"></div><div id="warn" role="status"></div><div id="cline">COUNT LINE · extra sand above feeds the slump</div><div id="board"><div id="clock" aria-hidden="true"></div><canvas id="c" width="144" height="252"></canvas></div><div id="zoom"><div id="zPad" class="off"><button id="zUp" data-pan="0,-1" aria-label="Move up" title="Move up"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button><button id="zLeft" data-pan="-1,0" aria-label="Move left" title="Move left"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button><button id="zFit" aria-label="Show the whole picture" title="Whole picture (0)"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg></button><button id="zRight" data-pan="1,0" aria-label="Move right" title="Move right"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button><button id="zDown" data-pan="0,1" aria-label="Move down" title="Move down"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button></div><div id="zCol"><button id="zIn" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="zOut" aria-label="Zoom out" title="Zoom out (−)" disabled>−</button></div></div><div id="lockView" class="hidden" role="dialog" aria-label="Locked picture"><canvas id="lockCv" width="144" height="216"></canvas><div class="lock">🔒</div><div class="ln" id="lockName"></div><div class="lw" id="lockWhy"></div><button id="lockBack" class="on"></button><button id="lockAd" class="on hidden"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Watch an ad to unlock</button><div class="lw la hidden" id="lockAdNote" role="status"></div></div></div>
+  <div id="stage"><div id="hint"></div><div id="warn" role="status"></div><div id="cline">COUNT LINE · extra sand above feeds the slump</div><div id="board"><div id="clock" aria-hidden="true"></div><canvas id="head" width="144" height="36"></canvas><div id="view"><canvas id="c" width="144" height="252"></canvas></div></div><div id="zoom"><div id="zPad" class="off"><button id="zUp" data-pan="0,-1" aria-label="Move up" title="Move up"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button><button id="zLeft" data-pan="-1,0" aria-label="Move left" title="Move left"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button><button id="zFit" aria-label="Show the whole picture" title="Whole picture (0)"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg></button><button id="zRight" data-pan="1,0" aria-label="Move right" title="Move right"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button><button id="zDown" data-pan="0,1" aria-label="Move down" title="Move down"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button></div><div id="zCol"><button id="zIn" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="zOut" aria-label="Zoom out" title="Zoom out (−)" disabled>−</button></div></div><div id="lockView" class="hidden" role="dialog" aria-label="Locked picture"><canvas id="lockCv" width="144" height="216"></canvas><div class="lock">🔒</div><div class="ln" id="lockName"></div><div class="lw" id="lockWhy"></div><button id="lockBack" class="on"></button><button id="lockAd" class="on hidden"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Watch an ad to unlock</button><div class="lw la hidden" id="lockAdNote" role="status"></div></div></div>
   <div id="ctl">
     <div class="row">
       <button class="tool on" id="tPour"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg>Pour</button>
@@ -688,6 +690,7 @@ function drawClock(){
   }
   $('clock').innerHTML=`<span class="par">Par ${fmt(par)}</span><svg viewBox="-13 -2 ${x-14+15} 104">${svg}</svg>`;
 }
+const hctx=document.getElementById('head').getContext('2d');
 function render(){
   // headroom: empty cells stay transparent so the LCD clock behind the board shows through, under the sand
   for(let i=0;i<GW*HR;i++)img32[i]=bar[i]?BARC:sand[i];
@@ -700,6 +703,7 @@ function render(){
     ctx.strokeStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.moveTo(px+.5,0);ctx.lineTo(px+.5,py);ctx.stroke();
   }
   drawPreview();
+  hctx.clearRect(0,0,GW,HR);hctx.drawImage(cv,0,0,GW,HR,0,0,GW,HR);   // the headroom (with the clock behind it) stays put above the zoomed picture
 }
 
 // the target under the sand is dulled so poured (full-colour) sand stands out. Plain greyscale would merge colours of equal
@@ -745,9 +749,11 @@ function loadLevel(i){
 }
 
 // ---------- input ----------
+// screen point to board cell. The headroom strip at the top never zooms; the picture below it is zoomed and panned.
 function toGrid(e){
-  const r=cv.getBoundingClientRect();
-  return [Math.max(0,Math.min(GW-1,(e.clientX-r.left)/r.width*GW)),Math.max(0,Math.min(GH-1,(e.clientY-r.top)/r.height*GH))];
+  const r=$('board').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,hh=headH(),ph=boardH-hh;
+  const gx=y<hh?x/boardW*GW:(x+panX)/(boardW*zoom)*GW,gy=y<hh?y/hh*HR:HR+(y-hh+panY)/(ph*zoom)*PH;
+  return [Math.max(0,Math.min(GW-1,gx)),Math.max(0,Math.min(GH-1,gy))];
 }
 // ---------- shapes ----------
 let curveStage=0,curveA=null,curveB=null,curveP=null;
@@ -852,8 +858,8 @@ function drawPreview(){
     polyPts.forEach((p,i)=>{ctx.fillStyle=i===0?'#ffd75a':'#8fb0ff';ctx.fillRect(p[0]-1,p[1]-1,3,3);});
   }
 }
-cv.addEventListener('pointerdown',e=>{
-  e.preventDefault();if(zoomPointerDown(e))return;if(submitted)return;timing=true;cv.setPointerCapture(e.pointerId);polyLenAtDown=polyPts.length;
+$('board').addEventListener('pointerdown',e=>{
+  e.preventDefault();if(zoomPointerDown(e))return;if(submitted)return;timing=true;$('board').setPointerCapture(e.pointerId);polyLenAtDown=polyPts.length;
   const [x,y]=toGrid(e);px=Math.floor(x);py=Math.floor(y);
   if(tool==='pour'){snap();pouring=true;settle=0;}
   else if(tool==='bar'){
@@ -868,7 +874,7 @@ cv.addEventListener('pointerdown',e=>{
     else polyDown(x,y);
   }else{erasedThisGesture=false;eraseAt(x,y);}
 });
-cv.addEventListener('pointermove',e=>{
+$('board').addEventListener('pointermove',e=>{
   if(zoomPointerMove(e))return;
   if(!(e.buttons||e.pressure))return;
   const [x,y]=toGrid(e);
@@ -909,8 +915,8 @@ function endGesture(){
   }
   pouring=false;drawStart=drawEnd=null;curvePts=[];circ=null;box=null;
 }
-cv.addEventListener('pointerup',e=>{if(!zoomPointerUp(e))endGesture();});
-cv.addEventListener('pointercancel',e=>{if(!zoomPointerUp(e))endGesture();});
+$('board').addEventListener('pointerup',e=>{if(!zoomPointerUp(e))endGesture();});
+$('board').addEventListener('pointercancel',e=>{if(!zoomPointerUp(e))endGesture();});
 function eraseAt(x,y){
   let bi=-1,bd=5;
   segs.forEach((sg,i)=>{const d=distSeg(x,y,sg);if(d<bd){bd=d;bi=i;}});
@@ -1044,7 +1050,7 @@ $('info').onclick=()=>{$('howList').innerHTML=document.querySelector('#how ol').
 let peek=false;
 const PEEK_TIP='<li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></span><span><b>Press and hold</b> anywhere outside the board to see the picture</span></li>';
 document.addEventListener('pointerdown',e=>{
-  if(WIDE.matches||e.target===cv||!$('lockView').classList.contains('hidden'))return;
+  if(WIDE.matches||$('board').contains(e.target)||!$('lockView').classList.contains('hidden'))return;
   if(e.target.closest('button,input,label,select,a,.overlay,#title'))return;
   peek=true;
 });
@@ -1129,23 +1135,26 @@ function layout(){
   const zm=$('zoom');zm.style.left=(bd.offsetLeft+cw-8-zm.offsetWidth)+'px';zm.style.top=(bd.offsetTop+ch-8-zm.offsetHeight)+'px';
 }
 // ---------- zoom ----------
-// The board keeps its size on screen; zooming enlarges the canvas (and the clock behind its headroom) inside it, and the board
-// clips it. zoom is the scale, panX/panY how far the enlarged canvas is shifted left/up, in screen pixels.
+// The board keeps its size on screen. Its top strip (the headroom above the count line, with the clock behind it) never zooms:
+// it is copied each frame into its own small canvas. Below it, the #view window shows the picture rows of the main canvas,
+// enlarged by zoom; panX/panY are how far the enlarged picture is shifted left/up, in screen pixels.
 const ZMAX=6;
 let boardW=1,boardH=1,zoom=1,panX=0,panY=0;
+const headH=()=>HR*boardH/GH;   // height of the fixed top strip, in screen pixels
 function applyZoom(){
   zoom=Math.max(1,Math.min(ZMAX,zoom));
   if(zoom<1.02)zoom=1;
-  const w=boardW*zoom,h=boardH*zoom;
-  panX=Math.max(0,Math.min(w-boardW,panX));panY=Math.max(0,Math.min(h-boardH,panY));
-  cv.style.width=w+'px';cv.style.height=h+'px';cv.style.left=-panX+'px';cv.style.top=-panY+'px';
-  const ck=$('clock'),hh=HR*(h/GH);ck.style.left=-panX+'px';ck.style.top=-panY+'px';ck.style.width=w+'px';ck.style.height=(hh-16)+'px';ck.style.paddingTop='4px';
+  const hh=headH(),ph=boardH-hh,w=boardW*zoom,cell=boardH/GH*zoom;
+  panX=Math.max(0,Math.min(w-boardW,panX));panY=Math.max(0,Math.min(ph*zoom-ph,panY));
+  const vw=$('view');vw.style.top=hh+'px';vw.style.width=boardW+'px';vw.style.height=ph+'px';
+  cv.style.width=w+'px';cv.style.height=GH*cell+'px';cv.style.left=-panX+'px';cv.style.top=(-HR*cell-panY)+'px';
+  const hd=$('head');hd.style.width=boardW+'px';hd.style.height=hh+'px';
+  const ck=$('clock');ck.style.width=boardW+'px';ck.style.height=(hh-16)+'px';ck.style.paddingTop='4px';
   ck.style.boxShadow='0 16px 0 #14161f';   // the dark fills down to the count line, behind its label
-  const cl=$('cline'),bd=$('board'),ly=hh-panY;cl.style.left=(bd.offsetLeft+8)+'px';cl.style.top=(bd.offsetTop+ly-15)+'px';
-  cl.style.opacity=ly>=15&&ly<=boardH?'':'0';   // only while its line is in view
+  const cl=$('cline'),bd=$('board');cl.style.left=(bd.offsetLeft+8)+'px';cl.style.top=(bd.offsetTop+hh-15)+'px';
   $('zIn').disabled=zoom>=ZMAX;$('zOut').disabled=zoom<=1;$('zPad').classList.toggle('off',zoom<=1);   // the arrows only show once zoomed in
 }
-// zoom to z keeping the point (fx,fy) of the board (screen pixels from its top left) where it is
+// zoom to z keeping the point (fx,fy) of the picture window (screen pixels from its top left) where it is
 function zoomAt(z,fx,fy){
   const cx=(fx+panX)/zoom,cy=(fy+panY)/zoom;
   zoom=Math.max(1,Math.min(ZMAX,z));panX=cx*zoom-fx;panY=cy*zoom-fy;applyZoom();
@@ -1153,7 +1162,7 @@ function zoomAt(z,fx,fy){
 const ZSTEP=1.2;
 function zoomBy(f){
   // buttons and keys zoom about the middle of the view, or the last place the mouse was over the board
-  const fx=zoomFocus?zoomFocus[0]:boardW/2,fy=zoomFocus?zoomFocus[1]:boardH/2;
+  const fx=zoomFocus?zoomFocus[0]:boardW/2,fy=zoomFocus?zoomFocus[1]:(boardH-headH())/2;
   zoomAt(zoom*f,fx,fy);
 }
 function resetZoom(){zoom=1;panX=panY=0;applyZoom();}
@@ -1172,10 +1181,10 @@ holdButton($('zIn'),()=>zoomBy(ZSTEP),dt=>zoomBy(Math.pow(2.2,dt)));
 holdButton($('zOut'),()=>zoomBy(1/ZSTEP),dt=>zoomBy(Math.pow(2.2,-dt)));
 document.querySelectorAll('#zPad [data-pan]').forEach(b=>{
   const [dx,dy]=b.dataset.pan.split(',').map(Number);
-  holdButton(b,()=>panBy(dx*boardW*.2,dy*boardH*.2),dt=>panBy(dx*boardW*dt,dy*boardH*dt*.8));
+  holdButton(b,()=>panBy(dx*boardW*.2,dy*(boardH-headH())*.2),dt=>panBy(dx*boardW*dt,dy*(boardH-headH())*dt*.8));
 });
 $('zFit').onclick=resetZoom;
-const boardPt=e=>{const r=$('board').getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+const boardPt=e=>{const r=$('view').getBoundingClientRect();return [e.clientX-r.left,Math.max(0,e.clientY-r.top)];};   // in the picture window
 // mouse wheel / trackpad: the wheel (or a trackpad pinch or scroll) zooms at the pointer; Shift + wheel pans once zoomed in
 $('board').addEventListener('wheel',e=>{
   e.preventDefault();
@@ -1201,14 +1210,14 @@ function cancelGesture(){
   pouring=false;drawStart=drawEnd=null;curvePts=[];circ=null;box=null;
 }
 function pinchState(){
-  const [a,b]=[...touches.values()],r=$('board').getBoundingClientRect();
+  const [a,b]=[...touches.values()],r=$('view').getBoundingClientRect();
   return {d:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),mx:(a[0]+b[0])/2-r.left,my:(a[1]+b[1])/2-r.top};
 }
 // returns true when the event belongs to a zoom gesture and the board should not pour or draw
 function zoomPointerDown(e){
   if(e.pointerType==='mouse'){
     if(e.button===0)return false;
-    if(zoom>1){mousePan={x:e.clientX,y:e.clientY,px:panX,py:panY};cv.setPointerCapture(e.pointerId);}   // right or middle drag pans
+    if(zoom>1){mousePan={x:e.clientX,y:e.clientY,px:panX,py:panY};$('board').setPointerCapture(e.pointerId);}   // right or middle drag pans
     return true;
   }
   touches.set(e.pointerId,[e.clientX,e.clientY]);

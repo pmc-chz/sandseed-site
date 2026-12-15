@@ -23,15 +23,19 @@
   header #prev,header #next,header #home,header #info{min-height:34px;width:36px;padding:0}
   header #info{width:34px;border-radius:50%;font:italic 800 17px Georgia,serif;background:#3fd0c9;border-color:#3fd0c9;color:#fff}
   /* phones: How to play popup (the same steps as the desktop panel) */
-  #howBox .card{width:min(92vw,360px);background:#ff9fcd;border:3px solid #fff;color:#3b1d4a;text-align:left}
-  #howBox h2{text-align:center}
-  #howList{list-style:none;margin:0;padding:12px;background:#fff0f7;border-radius:14px;display:flex;flex-direction:column;gap:10px}
-  #howList li{display:flex;align-items:center;gap:10px;font-size:15px;line-height:1.3}
-  #howList .st{width:30px;height:30px;flex:none;border-radius:50%;background:#3fd0c9;color:#fff;display:flex;align-items:center;justify-content:center}
-  #howList .st .ic{width:16px;height:16px;stroke-width:2.4}
-  #howList b{color:#3b1d4a}
-  #howBox .row{justify-content:center;margin-top:14px}
-  #howBox .row button{min-width:120px;min-height:44px;border-radius:14px}
+  #howBox .card,#scoreBox .card{width:min(92vw,360px);background:#ff9fcd;border:3px solid #fff;color:#3b1d4a;text-align:left}
+  #howBox h2,#scoreBox h2{text-align:center}
+  .steps{list-style:none;margin:0;padding:12px;background:#fff0f7;border-radius:14px;display:flex;flex-direction:column;gap:10px}
+  .steps li{display:flex;align-items:center;gap:10px;font-size:15px;line-height:1.3}
+  .steps .st{width:30px;height:30px;flex:none;border-radius:50%;background:#3fd0c9;color:#fff;display:flex;align-items:center;justify-content:center}
+  .steps .st .ic{width:16px;height:16px;stroke-width:2.4}
+  .steps b{color:#3b1d4a}
+  #scoreBox{z-index:11}
+  #howBox .row,#scoreBox .row{justify-content:center;margin-top:14px}
+  #howBox .row button,#scoreBox .row button{min-width:120px;min-height:44px;border-radius:14px}
+  button.link{background:none!important;border:0!important;padding:0 4px;min-height:0;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:inherit}
+  #howBox .row button.link{min-width:0;white-space:nowrap}
+  .wide #how .link{margin:8px 0 0 38px;font-size:13px;color:#3b2a5a}
   header #home{font-size:19px;line-height:1}
   header button.name{display:block;line-height:34px;padding:0 2px}
   button{font:inherit;color:inherit;background:#262a63;border:1px solid #3a3f8c;border-radius:10px;min-height:36px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
@@ -63,6 +67,7 @@
   #warn span{display:inline-flex;align-items:center;gap:5px}
   #warn i{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid #fff;vertical-align:middle}
   #clock svg{height:80%;width:auto;overflow:visible}
+  #clock .par{position:absolute;top:5px;right:7px;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:#ff5fa2;opacity:.85}
   #clock .on{fill:#ff5fa2}#clock .off{fill:#ff5fa2;opacity:.05}
   #ctl{display:flex;flex-direction:column;gap:4px;margin-top:4px}
   .row{display:flex;gap:6px;align-items:center}
@@ -283,6 +288,9 @@
   <symbol id="i-poly" viewBox="0 0 24 24"><path d="M12 3.5l8.5 6.3-3.3 10h-10.4l-3.3-10z"/></symbol>
   <symbol id="i-chip" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="currentColor"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.8l2.5 5.2 5.6.8-4.1 3.9 1 5.6-5-2.7-5 2.7 1-5.6-4.1-3.9 5.6-.8z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 6H4.5a3 3 0 0 0 3 4M16.5 6h3a3 3 0 0 1-3 4M12 13.5V17M8.5 20h7l-1-3h-5z"/></symbol>
   <symbol id="i-done" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
 </defs></svg>
 <svg id="dunes" viewBox="0 0 1600 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60C260 20 520 30 800 62S1340 96 1600 50V160H0Z" fill="#fd5501" opacity=".5"/><path d="M0 98C300 70 560 80 820 104S1360 124 1600 92V160H0Z" fill="#be3c78" opacity=".55"/><path d="M0 132C280 112 600 118 860 136S1380 146 1600 126V160H0Z" fill="#833c14" opacity=".7"/></svg>
@@ -335,7 +343,7 @@
     <div id="slWalls" class="slot"></div>
     <div class="grow"></div>
     <div id="help">
-      <div id="how"><div class="sec">How to play</div><ol><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-chip"/></svg></span><span>Select the correct <b>colour</b></span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg></span><span><b>Pour</b> sand to fill the area</span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-wall"/></svg></span><span>Use <b>barriers</b> to prevent spillover</span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-done"/></svg></span><span>Complete the image and <b>submit</b></span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></span><span>Achieve <b>80%</b> accuracy to move on to the next level</span></li></ol></div>
+      <div id="how"><div class="sec">How to play</div><ol><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-chip"/></svg></span><span>Select the correct <b>colour</b></span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg></span><span><b>Pour</b> sand to fill the area</span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-wall"/></svg></span><span>Use <b>barriers</b> to prevent spillover</span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-done"/></svg></span><span>Complete the image and <b>submit</b></span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></span><span>Achieve <b>80%</b> accuracy to move on to the next level</span></li></ol><button id="scoreLink" class="link">How scoring works</button></div>
     </div>
   </aside>
 </div>
@@ -375,14 +383,18 @@
   </div>
 </div>
 
+<div class="overlay hidden" id="scoreBox" role="dialog" aria-label="Scoring">
+  <div class="card"><h2>Scoring</h2><ol class="steps"><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-done"/></svg></span><span><b>Accuracy</b> is how much of the picture your sand matches</span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-wall"/></svg></span><span><b>Barriers</b> vanish when you submit. The sand settles, then it is measured</span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></span><span>Reach <b>80%</b> accuracy to pass and unlock the next level</span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></span><span><b>Speed bonus:</b> half the par time or faster <b>×1.5</b>, at par <b>×1</b>, three times par or slower <b>×0.5</b></span></li><li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg></span><span><b>Score</b> = accuracy × 1000 × speed bonus. Your best is kept</span></li></ol><div class="row"><button id="scoreClose" class="on">Got it</button></div></div>
+</div>
 <div class="overlay hidden" id="howBox" role="dialog" aria-label="How to play">
-  <div class="card"><h2>How to play</h2><ol id="howList"></ol><div class="row"><button id="howClose" class="on">Got it</button></div></div>
+  <div class="card"><h2>How to play</h2><ol id="howList" class="steps"></ol><div class="row"><button id="howScore" class="link">How scoring works</button><button id="howClose" class="on">Got it</button></div></div>
 </div>
 
 <div class="overlay hidden" id="winBox">
   <div class="card">
     <h2 id="winTitle">Submitted</h2>
     <div id="winmsg" style="color:#9aa;white-space:pre-line;line-height:1.5"></div>
+    <button id="winScore" class="link" style="margin:6px auto 0">How scoring works</button>
     <div class="row"><button id="keep">View</button><button id="again">Try again</button><button id="nextLvl" class="on">Next</button></div>
   </div>
 </div>
@@ -414,6 +426,7 @@ let done={};try{done=JSON.parse(localStorage.getItem('sandDone3')||'{}')}catch(e
 let best={};try{best=JSON.parse(localStorage.getItem('sandBest1')||'{}')}catch(e){}
 let elapsed=0,timing=false,finalTime=0;
 const PAR={1:120,2:180,3:300,4:450,5:600};   // par seconds by difficulty tier
+const parOf=i=>PAR[LEVELS[i].d]||300;
 const fmt=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
 // 1.5x at half par or faster, 1.0x at par, 0.5x at three times par or slower
 function timeMult(t,par){
@@ -604,20 +617,20 @@ const SEGP={   // a 56x100 digit; hexagonal segments with angled ends
   f:'6,9 12,15 12,41 6,47 0,41 0,15',b:'50,9 56,15 56,41 50,47 44,41 44,15',e:'6,53 12,59 12,85 6,91 0,85 0,59',c:'50,53 56,59 56,85 50,91 44,85 44,59'};
 let clkShown='';
 function drawClock(){
-  const t=Math.max(0,Math.floor(elapsed)),m=Math.min(99,Math.floor(t/60)),sec=t%60,key=m+':'+sec;
+  const t=Math.max(0,Math.floor(elapsed)),m=Math.min(99,Math.floor(t/60)),sec=t%60,par=parOf(lvl),key=m+':'+sec+'|'+par;
   if(key===clkShown)return;clkShown=key;
   const ch=[...String(m),':',String(Math.floor(sec/10)),String(sec%10)];let x=0,svg='';
   for(const c of ch){
     if(c===':'){svg+=`<rect class="on" x="${x+2}" y="26" width="12" height="12" rx="2"/><rect class="on" x="${x+2}" y="62" width="12" height="12" rx="2"/>`;x+=26;continue;}
     const on=SEGS[+c];svg+=`<g transform="translate(${x} 0) skewX(-6)">`+Object.keys(SEGP).map(k=>`<polygon class="${on.includes(k)?'on':'off'}" points="${SEGP[k]}"/>`).join('')+'</g>';x+=70;
   }
-  $('clock').innerHTML=`<svg viewBox="-13 -2 ${x-14+15} 104">${svg}</svg>`;
+  $('clock').innerHTML=`<span class="par">Par ${fmt(par)}</span><svg viewBox="-13 -2 ${x-14+15} 104">${svg}</svg>`;
 }
 function render(){
   // headroom: empty cells stay transparent so the LCD clock behind the board shows through, under the sand
   for(let i=0;i<GW*HR;i++)img32[i]=bar[i]?BARC:sand[i];
   drawClock();
-  for(let i=GW*HR;i<N;i++)img32[i]=bar[i]?BARC:(sand[i]||ghost[i]||BG);
+  for(let i=GW*HR;i<N;i++)img32[i]=peek?tgt[i]:bar[i]?BARC:(sand[i]||ghost[i]||BG);
   ctx.putImageData(img,0,0);
   ctx.lineWidth=1;
   ctx.save();ctx.setLineDash([4,3]);ctx.strokeStyle='rgba(255,205,70,.9)';ctx.beginPath();ctx.moveTo(0,HR);ctx.lineTo(GW,HR);ctx.stroke();ctx.restore();
@@ -933,8 +946,9 @@ function showName(){
   $('wThumb').src=targetImg(lvl);
   // best score for a finished picture; par time and pass mark for one still to finish
   const b=best[L.name];
-  $('wBest').innerHTML=b?`<div><div class="sec">Best score</div><b>${b.s}</b></div><div><div class="sec">Best accuracy</div><b>${bestAcc(b)}%</b></div>`
-    :`<div><div class="sec">Best score</div><span>Not completed yet</span></div>`;
+  const parBox=`<div><div class="sec">Par time</div><b>${fmt(parOf(lvl))}</b></div>`;
+  $('wBest').innerHTML=b?`<div><div class="sec">Best score</div><b>${b.s}</b></div><div><div class="sec">Best accuracy</div><b>${bestAcc(b)}%</b></div>`+parBox
+    :parBox+`<div><div class="sec">Best score</div><span>Not completed yet</span></div>`;
 }
 function targetImg(i){   // the whole target picture at one pixel per cell, for the left panel
   const L=LEVELS[i],c=document.createElement('canvas');c.width=GW;c.height=PH;
@@ -942,7 +956,21 @@ function targetImg(i){   // the whole target picture at one pixel per cell, for 
   for(const run of L.rle.split(',')){if(!run)continue;const q=rgb[parseInt(run[0],36)],n=+run.slice(1);for(let k=0;k<n;k++,p++){im.data[p*4]=q[0];im.data[p*4+1]=q[1];im.data[p*4+2]=q[2];im.data[p*4+3]=255;}}
   x.putImageData(im,0,0);return c.toDataURL();
 }
-$('info').onclick=()=>{$('howList').innerHTML=document.querySelector('#how ol').innerHTML;$('howBox').classList.remove('hidden');};
+$('info').onclick=()=>{$('howList').innerHTML=document.querySelector('#how ol').innerHTML+PEEK_TIP;$('howBox').classList.remove('hidden');};
+// Narrow screens: press and hold anywhere off the board (not on a control) to see the target picture in colour over the board.
+let peek=false;
+const PEEK_TIP='<li><span class="st"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg></span><span><b>Press and hold</b> anywhere outside the board to see the picture</span></li>';
+document.addEventListener('pointerdown',e=>{
+  if(WIDE.matches||e.target===cv||!$('lockView').classList.contains('hidden'))return;
+  if(e.target.closest('button,input,label,select,a,.overlay,#title'))return;
+  peek=true;
+});
+['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>{peek=false;}));
+window.addEventListener('blur',()=>{peek=false;});
+const openScore=()=>{$('howBox').classList.add('hidden');$('scoreBox').classList.remove('hidden');};
+$('scoreLink').onclick=openScore;$('winScore').onclick=()=>$('scoreBox').classList.remove('hidden');$('howScore').onclick=openScore;
+$('scoreClose').onclick=()=>$('scoreBox').classList.add('hidden');
+$('scoreBox').addEventListener('click',e=>{if(e.target===$('scoreBox'))$('scoreBox').classList.add('hidden');});
 $('howClose').onclick=()=>$('howBox').classList.add('hidden');
 $('howBox').addEventListener('click',e=>{if(e.target===$('howBox'))$('howBox').classList.add('hidden');});
 $('lvlClose').onclick=()=>$('lvlBox').classList.add('hidden');
@@ -962,7 +990,7 @@ function submitPicture(){
 }
 function showResult(){
   resultShown=true;measure();
-  const L=LEVELS[lvl],pct=Math.round(prog*100),ok=prog>=THR,par=PAR[L.d]||300;
+  const L=LEVELS[lvl],pct=Math.round(prog*100),ok=prog>=THR,par=parOf(lvl);
   const mult=timeMult(finalTime,par),score=Math.round(prog*1000*mult);
   let newBest=false;
   if(ok){
@@ -1076,7 +1104,7 @@ const CG=(()=>{
   function sync(){
     if(!sdk)return;
     const open=id=>{const c=$(id).classList;return !c.contains('hidden')&&!c.contains('gone');};
-    const now=!open('title')&&!open('lvlBox')&&!open('winBox')&&!open('howBox')&&!Ads.busy;
+    const now=!open('title')&&!open('lvlBox')&&!open('winBox')&&!open('howBox')&&!open('scoreBox')&&!Ads.busy;
     if(now===playing)return;playing=now;
     try{now?sdk.game.gameplayStart():sdk.game.gameplayStop();}catch(e){}
   }
@@ -1283,7 +1311,7 @@ $('tick').style.left=(THR*100)+'%';
 layout();
 let startLvl=0;while(startLvl<LEVELS.length-1&&done[LEVELS[startLvl].name])startLvl++;
 loadLevel(startLvl);layout();refreshTitle();Ads.init();CG.load();
-{const mo=new MutationObserver(()=>CG.sync());['title','lvlBox','winBox','howBox'].forEach(id=>mo.observe($(id),{attributes:true,attributeFilter:['class']}));}
+{const mo=new MutationObserver(()=>CG.sync());['title','lvlBox','winBox','howBox','scoreBox'].forEach(id=>mo.observe($(id),{attributes:true,attributeFilter:['class']}));}
 requestAnimationFrame(frame);
 if(/[?&]debug\b/.test(location.search))window.__sand={Ads,CG,goLevel,get lvl(){return lvl},get prog(){return prog},get segs(){return segs},loadLevel,
   test:{startTimer(){timing=true;},get tgtIdx(){return tgtIdx},get sand(){return sand},get bar(){return bar},step,commitShape,drop(x,y,n){const c=pack(200,60,60);for(let k=0;k<n;k++){for(let q=0;q<8;q++){const yy=y-q,i=yy*GW+x;if(yy<0)break;if(bar[i])break;if(!sand[i]){sand[i]=c;break;}}}},pourAt:(x,y)=>{px=x;py=y;pouring=true;tool='pour';},stop:()=>{pouring=false;}}};

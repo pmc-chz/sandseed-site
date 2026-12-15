@@ -59,8 +59,16 @@
   #stage{min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
   #board{position:relative;flex:none;overflow:hidden;box-shadow:0 0 0 2px #3a3f8c;border-radius:2px;touch-action:none;z-index:1}
   canvas#c{image-rendering:pixelated;border:0;touch-action:none;background:transparent;position:absolute;left:0;top:0;z-index:1}
-  #zoom{position:absolute;z-index:4;display:flex;flex-direction:column;gap:6px}
+  #zoom{position:absolute;z-index:4;display:flex;align-items:flex-end;gap:6px;touch-action:none}
   #zoom.hidden{display:none}
+  #zCol{display:flex;flex-direction:column;gap:6px}
+  #zPad{display:grid;grid-template-columns:repeat(3,30px);grid-template-rows:repeat(3,30px);gap:2px}
+  #zPad.off{visibility:hidden}
+  #zoom #zPad button{width:30px;height:30px;font-size:0;border-width:1.5px}
+  #zPad .ic{width:16px;height:16px;stroke-width:3}
+  #zUp{grid-area:1/2}#zLeft{grid-area:2/1}#zFit{grid-area:2/2}#zRight{grid-area:2/3}#zDown{grid-area:3/2}
+  #zUp .ic{transform:rotate(-90deg)}#zDown .ic{transform:rotate(90deg)}
+  #zFit .ic{width:14px;height:14px;stroke-width:2.6}
   #zoom button{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;background:#ffffffe6;border:2px solid #fff;color:#3b2a1a;font-size:22px;font-weight:800;line-height:1;box-shadow:0 3px 10px #0005}
   #zoom button:disabled{opacity:.45}
   #zoom button:not(:disabled){opacity:.92}
@@ -304,6 +312,7 @@
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11 12 3.5l8.5 7.5"/><path d="M6 9.5V20h12V9.5"/></symbol>
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
   <symbol id="i-line" viewBox="0 0 24 24"><path d="M5 19 19 5"/></symbol>
   <symbol id="i-curve" viewBox="0 0 24 24"><path d="M4 19C7 4 17 4 20 19"/></symbol>
@@ -331,7 +340,7 @@
   </header>
   <div class="meter" id="meter"><div class="track"><div id="fill"></div><div id="tick"></div></div><div id="pct">0%</div><div id="timer" title="Time">0:00</div></div>
   </div>
-  <div id="stage"><div id="hint"></div><div id="warn" role="status"></div><div id="cline">COUNT LINE · extra sand above feeds the slump</div><div id="board"><div id="clock" aria-hidden="true"></div><canvas id="c" width="144" height="252"></canvas></div><div id="zoom"><button id="zIn" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="zOut" aria-label="Zoom out" title="Zoom out (−)" disabled>−</button></div><div id="lockView" class="hidden" role="dialog" aria-label="Locked picture"><canvas id="lockCv" width="144" height="216"></canvas><div class="lock">🔒</div><div class="ln" id="lockName"></div><div class="lw" id="lockWhy"></div><button id="lockBack" class="on"></button><button id="lockAd" class="on hidden"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Watch an ad to unlock</button><div class="lw la hidden" id="lockAdNote" role="status"></div></div></div>
+  <div id="stage"><div id="hint"></div><div id="warn" role="status"></div><div id="cline">COUNT LINE · extra sand above feeds the slump</div><div id="board"><div id="clock" aria-hidden="true"></div><canvas id="c" width="144" height="252"></canvas></div><div id="zoom"><div id="zPad" class="off"><button id="zUp" data-pan="0,-1" aria-label="Move up" title="Move up"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button><button id="zLeft" data-pan="-1,0" aria-label="Move left" title="Move left"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button><button id="zFit" aria-label="Show the whole picture" title="Whole picture (0)"><svg class="ic" aria-hidden="true"><use href="#i-fit"/></svg></button><button id="zRight" data-pan="1,0" aria-label="Move right" title="Move right"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button><button id="zDown" data-pan="0,1" aria-label="Move down" title="Move down"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button></div><div id="zCol"><button id="zIn" aria-label="Zoom in" title="Zoom in (+)">+</button><button id="zOut" aria-label="Zoom out" title="Zoom out (−)" disabled>−</button></div></div><div id="lockView" class="hidden" role="dialog" aria-label="Locked picture"><canvas id="lockCv" width="144" height="216"></canvas><div class="lock">🔒</div><div class="ln" id="lockName"></div><div class="lw" id="lockWhy"></div><button id="lockBack" class="on"></button><button id="lockAd" class="on hidden"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg>Watch an ad to unlock</button><div class="lw la hidden" id="lockAdNote" role="status"></div></div></div>
   <div id="ctl">
     <div class="row">
       <button class="tool on" id="tPour"><svg class="ic" aria-hidden="true"><use href="#i-drop"/></svg>Pour</button>
@@ -1122,7 +1131,7 @@ function layout(){
 // ---------- zoom ----------
 // The board keeps its size on screen; zooming enlarges the canvas (and the clock behind its headroom) inside it, and the board
 // clips it. zoom is the scale, panX/panY how far the enlarged canvas is shifted left/up, in screen pixels.
-const ZMAX=4;
+const ZMAX=6;
 let boardW=1,boardH=1,zoom=1,panX=0,panY=0;
 function applyZoom(){
   zoom=Math.max(1,Math.min(ZMAX,zoom));
@@ -1134,14 +1143,14 @@ function applyZoom(){
   ck.style.boxShadow='0 16px 0 #14161f';   // the dark fills down to the count line, behind its label
   const cl=$('cline'),bd=$('board'),ly=hh-panY;cl.style.left=(bd.offsetLeft+8)+'px';cl.style.top=(bd.offsetTop+ly-15)+'px';
   cl.style.opacity=ly>=15&&ly<=boardH?'':'0';   // only while its line is in view
-  $('zIn').disabled=zoom>=ZMAX;$('zOut').disabled=zoom<=1;
+  $('zIn').disabled=zoom>=ZMAX;$('zOut').disabled=zoom<=1;$('zPad').classList.toggle('off',zoom<=1);   // the arrows only show once zoomed in
 }
 // zoom to z keeping the point (fx,fy) of the board (screen pixels from its top left) where it is
 function zoomAt(z,fx,fy){
   const cx=(fx+panX)/zoom,cy=(fy+panY)/zoom;
   zoom=Math.max(1,Math.min(ZMAX,z));panX=cx*zoom-fx;panY=cy*zoom-fy;applyZoom();
 }
-const ZSTEP=1.5;
+const ZSTEP=1.2;
 function zoomBy(f){
   // buttons and keys zoom about the middle of the view, or the last place the mouse was over the board
   const fx=zoomFocus?zoomFocus[0]:boardW/2,fy=zoomFocus?zoomFocus[1]:boardH/2;
@@ -1149,15 +1158,30 @@ function zoomBy(f){
 }
 function resetZoom(){zoom=1;panX=panY=0;applyZoom();}
 let zoomFocus=null;
-$('zIn').onclick=()=>zoomBy(ZSTEP);
-$('zOut').onclick=()=>zoomBy(1/ZSTEP);
+// a tap on + / − zooms one small step and a tap on an arrow moves a fifth of the board; holding either keeps going smoothly
+function panBy(dx,dy){panX+=dx;panY+=dy;applyZoom();}
+function holdButton(b,tap,rate){   // rate(dt): what holding does over dt seconds
+  let raf=0,t0=0,last=0;
+  const stop=()=>{cancelAnimationFrame(raf);raf=0;};
+  const run=now=>{if(now-t0>280)rate(Math.min(.05,(now-last)/1000));last=now;raf=requestAnimationFrame(run);};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();if(b.disabled)return;b.setPointerCapture(e.pointerId);tap();t0=last=performance.now();stop();raf=requestAnimationFrame(run);});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,stop));
+  b.addEventListener('click',e=>{if(e.detail===0)tap();});   // keyboard (Enter / Space)
+}
+holdButton($('zIn'),()=>zoomBy(ZSTEP),dt=>zoomBy(Math.pow(2.2,dt)));
+holdButton($('zOut'),()=>zoomBy(1/ZSTEP),dt=>zoomBy(Math.pow(2.2,-dt)));
+document.querySelectorAll('#zPad [data-pan]').forEach(b=>{
+  const [dx,dy]=b.dataset.pan.split(',').map(Number);
+  holdButton(b,()=>panBy(dx*boardW*.2,dy*boardH*.2),dt=>panBy(dx*boardW*dt,dy*boardH*dt*.8));
+});
+$('zFit').onclick=resetZoom;
 const boardPt=e=>{const r=$('board').getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
 // mouse wheel / trackpad: the wheel (or a trackpad pinch or scroll) zooms at the pointer; Shift + wheel pans once zoomed in
 $('board').addEventListener('wheel',e=>{
   e.preventDefault();
   const [fx,fy]=boardPt(e),k=e.deltaMode===1?16:e.deltaMode===2?boardH:1;
   if(e.shiftKey){panX+=e.deltaX*k;panY+=e.deltaY*k;applyZoom();return;}   // browsers turn Shift + wheel into sideways scrolling
-  zoomAt(zoom*Math.exp(-Math.max(-40,Math.min(40,e.deltaY*k))*.01),fx,fy);   // a mouse notch is about 1.5x
+  zoomAt(zoom*Math.exp(-Math.max(-40,Math.min(40,e.deltaY*k))*(e.ctrlKey?.01:.0035)),fx,fy);   // a mouse notch is about 1.15x; trackpad pinches (sent with ctrl) zoom faster
 },{passive:false});
 $('board').addEventListener('pointermove',e=>{if(e.pointerType==='mouse')zoomFocus=boardPt(e);});
 $('board').addEventListener('pointerleave',()=>{zoomFocus=null;});
@@ -1211,7 +1235,7 @@ function zoomPointerUp(e){
   if(!touches.size)gestureBlocked=false;
   return was;
 }
-// keyboard shortcuts (desktop): P pour, W (or T) walls, Enter submit, 1-9 colour, Cmd/Ctrl+Z undo, [ ] previous / next picture, + / - zoom, 0 whole picture
+// keyboard shortcuts (desktop): P pour, W (or T) walls, Enter submit, 1-9 colour, Cmd/Ctrl+Z undo, [ ] previous / next picture, + / - zoom, arrows move when zoomed in, 0 whole picture
 addEventListener('keydown',e=>{
   if(e.target.closest&&e.target.closest('input,textarea'))return;
   if(!$('title').classList.contains('gone')||!$('lvlBox').classList.contains('hidden')||!$('winBox').classList.contains('hidden'))return;
@@ -1222,6 +1246,7 @@ addEventListener('keydown',e=>{
   if(k==='+'||k==='='){zoomBy(ZSTEP);return;}
   if(k==='-'||k==='_'){zoomBy(1/ZSTEP);return;}
   if(k==='0'){resetZoom();return;}
+  if(zoom>1&&k.startsWith('arrow')){e.preventDefault();const d=boardW*.1;panBy(k==='arrowleft'?-d:k==='arrowright'?d:0,k==='arrowup'?-d:k==='arrowdown'?d:0);return;}
   if(k==='p')setTool('pour');
   else if(k==='t'||k==='w')setTool('bar');
   else if(k==='enter'&&!$('submit').disabled){e.preventDefault();$('submit').click();}

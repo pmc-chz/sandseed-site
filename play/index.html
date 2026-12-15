@@ -2,6 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+// CrazyGames SDK v3, requested from the head (as their docs ask) so it is ready by the time the game starts. Only on CrazyGames
+// (always inside their iframe) or with ?crazy for local testing; never on sandseed.app itself or in the iPhone app.
+(function(){
+  try{if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())return;}catch(e){}
+  var inFrame;try{inFrame=window.self!==window.top;}catch(e){inFrame=true;}
+  if(!inFrame&&!/[?&]crazy\b/.test(location.search))return;
+  window.__cgSdk=new Promise(function(res){
+    var s=document.createElement('script');s.src='https://sdk.crazygames.com/crazygames-sdk-v3.js';
+    s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);
+  });
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Sandseed: sand art picture puzzles</title>
 <link rel="canonical" href="https://sandseed.app/play/">
@@ -1122,7 +1135,7 @@ function showHighScore(score,prev){
     e.style.left=(Math.random()*100)+'%';e.style.background=cols[i%cols.length];
     e.style.setProperty('--dx',(Math.random()*80-40)+'px');e.style.setProperty('--r',(Math.random()*720-360)+'deg');
     e.style.animationDuration=(1.8+Math.random()*1.6)+'s';e.style.animationDelay=(Math.random()*.8)+'s';c.append(e);}
-  $('hiBox').classList.remove('hidden');$('hiClose').focus();
+  $('hiBox').classList.remove('hidden');$('hiClose').focus();CG.happy();
 }
 $('hiClose').onclick=()=>$('hiBox').classList.add('hidden');
 $('hiBox').onclick=e=>{if(e.target.id==='hiBox')$('hiBox').classList.add('hidden');};
@@ -1312,10 +1325,9 @@ const CG=(()=>{
     try{return window.self!==window.top;}catch(e){return true;}
   };
   function load(){
-    if(!want())return;
-    const sc=document.createElement('script');
-    sc.src='https://sdk.crazygames.com/crazygames-sdk-v3.js';
-    sc.onload=async()=>{
+    if(!window.__cgSdk)return;   // requested in <head>
+    window.__cgSdk.then(async ok=>{
+      if(!ok)return;
       try{
         const S=window.CrazyGames&&window.CrazyGames.SDK;if(!S)return;
         await S.init();
@@ -1327,8 +1339,7 @@ const CG=(()=>{
         loadSaves();
         try{S.user.addAuthListener(()=>loadSaves());}catch(e){}   // signing in swaps to the account's saves: merge them in
       }catch(e){}
-    };
-    document.head.appendChild(sc);
+    });
   }
   // gameplayStart while the player is on the board, gameplayStop on the title screen, menus, the result card and ads
   function sync(){
@@ -1356,7 +1367,7 @@ const CG=(()=>{
     if(!sdk)return;
     try{sdk.data.setItem('sandDone3',JSON.stringify(done));sdk.data.setItem('sandBest1',JSON.stringify(best));sdk.data.setItem('sandAdOpen1',JSON.stringify(adOpen));}catch(e){}
   }
-  return {load,sync,save,want,get ad(){return sdk&&sdk.ad;},get on(){return !!sdk;},get adblock(){return adblock;}};
+  return {load,sync,save,want,happy(){try{if(sdk)sdk.game.happytime();}catch(e){}},get ad(){return sdk&&sdk.ad;},get on(){return !!sdk;},get adblock(){return adblock;}};
 })();
 
 // ---------- interstitial ads ----------
@@ -1365,6 +1376,7 @@ const CG=(()=>{
 const ADMOB_INTERSTITIAL_IOS='ca-app-pub-3940256099942544/4411468910';   // Google's sample interstitial (test) id
 const Ads=(()=>{
   const AD_FREE_LEVELS=3,pickGap=()=>1+Math.floor(Math.random()*2);
+  let adPlaying=false;const adOn=v=>{adPlaying=v;try{Music.sync();}catch(e){}};
   let since=0,gap=pickGap(),adShown=0,lastResult='none',admobReady=false,admobInit=null,busy=false,onAdOver=null;
   const cap=()=>window.Capacitor,AdMob=()=>cap()&&cap().Plugins&&cap().Plugins.AdMob;
   const native=()=>{try{return !!(cap()&&cap().isNativePlatform&&cap().isNativePlatform());}catch(e){return false;}};
@@ -1401,16 +1413,16 @@ const Ads=(()=>{
   // resolves with a short result string when the ad is over (or there was none to show); never rejects, never blocks for long
   function show(p){
     return new Promise(async done=>{
-      let over=false;const end=r=>{if(over)return;over=true;onAdOver=null;clearTimeout(t);done(r);};
+      let over=false;const end=r=>{if(over)return;over=true;onAdOver=null;clearTimeout(t);adOn(false);done(r);};
       const t=setTimeout(()=>end('timeout'),p==='crazy'?120000:40000);   // CrazyGames: wait for adFinished/adError (their rules)
       try{
-        if(p==='crazy'){CG.ad.requestAd('midgame',{adStarted:()=>{},adFinished:()=>end('finished'),adError:()=>end('error')});}
+        if(p==='crazy'){CG.ad.requestAd('midgame',{adStarted:()=>adOn(true),adFinished:()=>end('finished'),adError:()=>end('error')});}
         else if(p==='admob'){
           for(let k=0;k<15&&!admobReady;k++)await sleep(100);   // give a still-loading ad up to 1.5s
           if(!admobReady){end('not-ready');prepareAdMob();return;}
-          onAdOver=end;adShown++;
+          onAdOver=end;adShown++;adOn(true);
           AdMob().showInterstitial().catch(()=>end('show-error'));
-        }else if(p==='test'){adShown++;$('testAd').classList.remove('hidden');setTimeout(()=>{$('testAd').classList.add('hidden');end('shown');},1500);}
+        }else if(p==='test'){adShown++;adOn(true);$('testAd').classList.remove('hidden');setTimeout(()=>{$('testAd').classList.add('hidden');end('shown');},1500);}
         else end('no-provider');
       }catch(e){end('exception');}
     });
@@ -1437,11 +1449,11 @@ const Ads=(()=>{
       const p=provider();if(busy||(p!=='crazy'&&p!=='test'))return 'none';
       busy=true;CG.sync();Music.sync();
       const r=await new Promise(done=>{
-        let over=false;const end=x=>{if(over)return;over=true;clearTimeout(t);done(x);};
+        let over=false;const end=x=>{if(over)return;over=true;clearTimeout(t);adOn(false);done(x);};
         const t=setTimeout(()=>end('timeout'),120000);
         try{
-          if(p==='crazy')CG.ad.requestAd('rewarded',{adStarted:()=>{},adFinished:()=>end('finished'),adError:e=>end('error:'+((e&&e.code)||'other'))});
-          else{$('testAd').classList.remove('hidden');setTimeout(()=>{$('testAd').classList.add('hidden');end(/[?&]testads=fail\b/.test(location.search)?'error:unfilled':'finished');},1500);}
+          if(p==='crazy')CG.ad.requestAd('rewarded',{adStarted:()=>adOn(true),adFinished:()=>end('finished'),adError:e=>end('error:'+((e&&e.code)||'other'))});
+          else{adOn(true);$('testAd').classList.remove('hidden');setTimeout(()=>{$('testAd').classList.add('hidden');end(/[?&]testads=fail\b/.test(location.search)?'error:unfilled':'finished');},1500);}
         }catch(e){end('exception');}
       });
       busy=false;CG.sync();Music.sync();lastResult=r;return r;
@@ -1449,7 +1461,8 @@ const Ads=(()=>{
     showPrivacyOptions,
     get privacyRequired(){return privacyRequired;},
     get state(){return {since,gap,adShown,lastResult,provider:provider()};},
-    get busy(){return busy;}
+    get busy(){return busy;},
+    get adPlaying(){return adPlaying;}
   };
 })();
 
@@ -1501,7 +1514,7 @@ const Music=(()=>{
       }
     };
   }
-  const audible=()=>on&&!platformMute&&!document.hidden&&!(typeof Ads!=='undefined'&&Ads.busy);
+  const audible=()=>on&&!platformMute&&!document.hidden&&!(typeof Ads!=='undefined'&&Ads.adPlaying);   // quiet only while an ad is actually playing (CrazyGames' rule), not while one is requested
   function init(){
     if(ac)return;
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
